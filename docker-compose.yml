@@ -1,0 +1,95 @@
+version: "3.8"
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: billing-pharmacy-mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: admin123
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - hospital-network
+
+  billing-service:
+    build:
+      context: ./billing-service
+      dockerfile: Dockerfile
+    container_name: billing-service
+    ports:
+      - "4001:4001"
+    environment:
+      PORT: 4001
+      DATABASE_URL: mongodb://admin:admin123@mongodb:27017/billing_db?authSource=admin
+      HIS_GRAPHQL_URL: http://his-service:4000/graphql
+      NODE_ENV: production
+    depends_on:
+      - mongodb
+    networks:
+      - hospital-network
+    restart: unless-stopped
+
+  pharmacy-service:
+    build:
+      context: ./pharmacy-service
+      dockerfile: Dockerfile
+    container_name: pharmacy-service
+    ports:
+      - "4002:4002"
+    environment:
+      PORT: 4002
+      DATABASE_URL: mongodb://admin:admin123@mongodb:27017/pharmacy_db?authSource=admin
+      NODE_ENV: production
+    depends_on:
+      - mongodb
+    networks:
+      - hospital-network
+    restart: unless-stopped
+
+  login-service:
+    build:
+      context: ./login-service
+      dockerfile: Dockerfile
+    container_name: login-service
+    ports:
+      - "4003:4003"
+    environment:
+      PORT: 4003
+      DATABASE_URL: mongodb://admin:admin123@mongodb:27017/auth_db?authSource=admin
+      JWT_SECRET: hospital-management-system-jwt-secret-key-2026
+      JWT_EXPIRES_IN: 24h
+      NODE_ENV: production
+    depends_on:
+      - mongodb
+    networks:
+      - hospital-network
+    restart: unless-stopped
+
+  prescription-service:
+    build:
+      context: ./prescription-service
+      dockerfile: Dockerfile
+    container_name: prescription-service
+    ports:
+      - "4004:4004"
+    environment:
+      PORT: 4004
+      DATABASE_URL: mongodb://admin:admin123@mongodb:27017/prescription_db?authSource=admin
+      PHARMACY_SERVICE_URL: http://pharmacy-service:4002/graphql
+      NODE_ENV: production
+    depends_on:
+      - mongodb
+      - pharmacy-service
+    networks:
+      - hospital-network
+    restart: unless-stopped
+
+volumes:
+  mongodb_data:
+
+networks:
+  hospital-network:
+    driver: bridge

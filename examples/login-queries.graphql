@@ -1,0 +1,166 @@
+# ========================================
+# LOGIN SERVICE - GraphQL Queries
+# Port: 4003
+# URL: http://localhost:4003/graphql
+# ========================================
+# Login Service mengelola AUTENTIKASI & ADMIN
+# Menggunakan JWT untuk token authentication
+# ========================================
+
+# 1. Login (Mendapatkan JWT Token)
+mutation Login {
+  login(input: { username: "admin", password: "admin123" }) {
+    success
+    message
+    token
+    admin {
+      id
+      username
+      email
+      fullName
+      role
+    }
+  }
+}
+
+# 2. Register New Admin
+mutation RegisterAdmin {
+  register(
+    input: {
+      username: "newadmin"
+      email: "newadmin@hospital.com"
+      password: "password123"
+      fullName: "New Administrator"
+      role: ADMIN
+    }
+  ) {
+    token
+    admin {
+      id
+      username
+      email
+      fullName
+      role
+      isActive
+      createdAt
+    }
+  }
+}
+
+# 3. Get Current User Info (Requires Token)
+# Header: Authorization: Bearer YOUR_JWT_TOKEN
+query Me {
+  me {
+    id
+    username
+    email
+    fullName
+    role
+    isActive
+    lastLogin
+    createdAt
+  }
+}
+
+# 4. Get All Admins (Requires SUPER_ADMIN or ADMIN role)
+# Header: Authorization: Bearer YOUR_JWT_TOKEN
+query GetAllAdmins {
+  getAllAdmins {
+    id
+    username
+    email
+    fullName
+    role
+    isActive
+    lastLogin
+    createdAt
+  }
+}
+
+# 5. Get Admin by ID
+# Header: Authorization: Bearer YOUR_JWT_TOKEN
+query GetAdminById {
+  getAdminById(id: "ADMIN_ID") {
+    id
+    username
+    email
+    fullName
+    role
+    isActive
+    lastLogin
+  }
+}
+
+# 6. Update Admin
+# Header: Authorization: Bearer YOUR_JWT_TOKEN
+mutation UpdateAdmin {
+  updateAdmin(
+    id: "ADMIN_ID"
+    input: { fullName: "Updated Name", isActive: true }
+  ) {
+    id
+    username
+    email
+    fullName
+    isActive
+    updatedAt
+  }
+}
+
+# 7. Change Password
+# Header: Authorization: Bearer YOUR_JWT_TOKEN
+mutation ChangePassword {
+  changePassword(
+    id: "ADMIN_ID"
+    oldPassword: "oldpass123"
+    newPassword: "newpass456"
+  ) {
+    success
+    message
+  }
+}
+
+# 8. Delete Admin (Soft Delete)
+# Header: Authorization: Bearer YOUR_JWT_TOKEN
+mutation DeleteAdmin {
+  deleteAdmin(id: "ADMIN_ID") {
+    success
+    message
+  }
+}
+
+# ========================================
+# ROLE LEVELS:
+# - SUPER_ADMIN (Full Access)
+# - ADMIN (Manage System)
+# - BILLING_STAFF (Billing Only)
+# - PHARMACY_STAFF (Pharmacy Only)
+# ========================================
+
+# ========================================
+# KREDENSIAL DEFAULT:
+# Super Admin:
+#   - Username: superadmin
+#   - Password: admin123
+#
+# Admin:
+#   - Username: admin
+#   - Password: admin123
+#
+# Billing Staff:
+#   - Username: billing
+#   - Password: billing123
+#
+# Pharmacy Staff:
+#   - Username: pharmacy
+#   - Password: pharmacy123
+# ========================================
+
+# ========================================
+# CARA MENGGUNAKAN TOKEN:
+# 1. Login untuk mendapatkan token
+# 2. Simpan token di localStorage (web client)
+# 3. Kirim token di header untuk setiap request:
+#    Authorization: Bearer YOUR_JWT_TOKEN
+# 4. Token berlaku 24 jam
+# ========================================

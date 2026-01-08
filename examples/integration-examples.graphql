@@ -1,0 +1,259 @@
+# ========================================
+# INTEGRASI SISTEM BILLING, PHARMACY & PRESCRIPTION
+# ========================================
+# Sistem B terdiri dari 4 microservices:
+# - Login Service (Port 4003)
+# - Billing Service (Port 4001)
+# - Pharmacy Service (Port 4002) - Obat
+# - Prescription Service (Port 4004) - Resep
+# ========================================
+
+# ========================================
+# INTEGRASI DENGAN HIS (Sistem A)
+# ========================================
+
+# Alur 1: HIS mengambil data tagihan dari Billing System
+# Endpoint: http://localhost:4001/graphql
+
+query GetBillFromBillingSystem {
+  getBillByVisit(visitId: "V001") {
+    id
+    visitId
+    patientId
+    totalCost
+    paymentStatus
+    items {
+      description
+      cost
+      quantity
+    }
+    createdAt
+  }
+}
+
+# Alur 2: Billing System mengambil data kunjungan dari HIS
+# Endpoint: http://localhost:4000/graphql (HIS System - Sistem A)
+
+query GetVisitsFromHIS {
+  getVisitsByPatient(patientId: "P001") {
+    id
+    visitDate
+    status
+    doctor {
+      id
+      name
+    }
+  }
+}
+
+# ========================================
+# SKENARIO INTEGRASI LENGKAP
+# ========================================
+
+# Step 1: Patient mendaftar di HIS (dilakukan di HIS System - Sistem A)
+# Endpoint: http://localhost:4000/graphql
+mutation RegisterPatient {
+  registerPatient(
+    input: {
+      name: "John Doe"
+      dateOfBirth: "1990-01-01"
+      gender: "MALE"
+      phone: "081234567890"
+    }
+  ) {
+    id
+    name
+  }
+}
+
+# Step 2: Dokter membuat kunjungan (dilakukan di HIS System - Sistem A)
+# Endpoint: http://localhost:4000/graphql
+mutation CreateVisit {
+  createVisit(
+    input: {
+      patientId: "P001"
+      doctorId: "D001"
+      visitDate: "2025-01-08"
+      diagnosis: "Demam tinggi"
+    }
+  ) {
+    id
+    patientId
+    visitDate
+  }
+}
+
+# Step 3: Dokter membuat resep (Prescription Service - Sistem B)
+# Endpoint: http://localhost:4004/graphql
+# NOTE: Prescription Service akan validasi ke Pharmacy Service (port 4002)
+mutation CreatePrescriptionForVisit {
+  createPrescription(
+    input: {
+      visitId: "V001"
+      patientId: "P001"
+      doctorId: "D001"
+      medicines: [
+        { 
+          medicineId: "M001"
+          quantity: 10
+          dosage: "3x1 sehari setelah makan"
+        }
+      ]
+      notes: "Minum banyak air putih"
+    }
+  ) {
+    id
+    totalCost
+    medicines {
+      medicineName
+      quantity
+      price
+    }
+  }
+}
+
+# Step 4: Billing System membuat tagihan berdasarkan kunjungan
+# Endpoint: http://localhost:4001/graphql
+mutation CreateBillForVisit {
+  createBill(
+    input: {
+      visitId: "V001"
+      patientId: "P001"
+      items: [
+        { description: "Konsultasi Dokter", cost: 200000, quantity: 1 }
+        { description: "Obat dari Resep", cost: 50000, quantity: 1 }
+      ]
+    }
+  ) {
+    id
+    totalCost
+    paymentStatus
+  }
+# Step 5: HIS menampilkan status tagihan (Query dari HIS ke Billing)
+# Endpoint: http://localhost:4001/graphql
+query GetPatientBillStatus {
+  getBillByVisit(visitId: "V001") {
+    totalCost
+    paymentStatus
+    items {
+      description
+      cost
+      quantity
+    }
+  }
+}
+
+# Step 6: Farmasi menyerahkan obat (Prescription Service)
+# Endpoint: http://localhost:4004/graphql
+# NOTE: Akan otomatis update stok di Pharmacy Service (port 4002)
+mutation DispensePatientMedicine {
+  dispensePrescription(id: "PRESCRIPTION_ID") {
+    id
+    status
+    dispensedAt
+    medicines {
+      medicineName
+      quantity
+    }
+  }
+}
+
+# Step 7: Pasien membayar tagihan (Billing Service)
+# Endpoint: http://localhost:4001/graphql
+mutation PayBill {
+  updatePaymentStatus(id: "BILL_ID", paymentStatus: PAID) {
+    id
+    paymentStatus
+    paymentDate
+  }
+}
+
+# ========================================
+# QUERIES UNTUK MONITORING & REPORTING
+# ========================================
+
+# Total tagihan yang belum dibayar (Billing Service)
+# Endpoint: http://localhost:4001/graphql
+query GetPendingBills {
+  getBillsByStatus(paymentStatus: PENDING) {
+    id
+    visitId
+    patientId
+    totalCost
+    createdAt
+  }
+}
+
+# Resep yang belum diserahkan (Prescription Service)
+# Endpoint: http://localhost:4004/graphql
+query GetPendingPrescriptions {
+  getPrescriptionsByStatus(status: PENDING) {
+    id
+    visitId
+    patientId
+    totalCost
+    medicines {
+      medicineName
+      quantity
+    }
+    createdAt
+  }
+}
+
+# Obat dengan stok rendah (Pharmacy Service)
+# Endpoint: http://localhost:4002/graphql
+query GetLowStockAlert {
+  getLowStockMedicines(threshold: 20) {
+    id
+    name
+    stock
+    unit
+  }
+}
+
+# Riwayat tagihan pasien (Billing Service)
+# Endpoint: http://localhost:4001/graphql
+query GetPatientBillingHistory {
+  getBillsByPatient(patientId: "P001") {
+    id
+    visitId
+    totalCost
+    paymentStatus
+    createdAt
+  }
+}
+
+# Riwayat resep pasien (Prescription Service)
+# Endpoint: http://localhost:4004/graphql
+query GetPatientPrescriptionHistory {
+  getPrescriptionsByPatient(patientId: "P001") {
+    id
+    visitId
+    doctorId
+    medicines {
+      medicineName
+      quantity
+      dosage
+    }
+    totalCost
+    status
+    createdAt
+  }
+}
+
+# ========================================
+# INTEGRASI ANTAR SERVICE SISTEM B
+# ========================================
+
+# Prescription Service → Pharmacy Service
+# Saat membuat resep, Prescription Service memanggil Pharmacy Service untuk:
+# 1. Validasi medicineId
+# 2. Cek stok obat
+# 3. Ambil harga obat
+
+# Saat dispense resep, Prescription Service memanggil Pharmacy Service untuk:
+# 1. Update stok obat (kurangi stok)
+
+# Billing Service → HIS System (Sistem A)
+# Saat membuat tagihan, Billing Service memanggil HIS untuk:
+# 1. Validasi visitId dan patientId

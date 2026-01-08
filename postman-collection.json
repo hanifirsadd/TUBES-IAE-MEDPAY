@@ -1,0 +1,258 @@
+{
+  "info": {
+    "name": "Hospital Billing & Pharmacy System",
+    "description": "API Collection for System B - Billing & Pharmacy Services",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Billing Service",
+      "item": [
+        {
+          "name": "Create Bill",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateBill($input: CreateBillInput!) {\n  createBill(input: $input) {\n    id\n    visitId\n    patientId\n    totalCost\n    paymentStatus\n    items {\n      description\n      cost\n      quantity\n    }\n    createdAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"visitId\": \"V001\",\n    \"patientId\": \"P001\",\n    \"items\": [\n      {\n        \"description\": \"Konsultasi Dokter Spesialis\",\n        \"cost\": 250000,\n        \"quantity\": 1\n      },\n      {\n        \"description\": \"Pemeriksaan Lab\",\n        \"cost\": 150000,\n        \"quantity\": 1\n      }\n    ]\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "http://localhost:4001/graphql",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4001",
+              "path": ["graphql"]
+            }
+          }
+        },
+        {
+          "name": "Get Bill by Visit",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetBillByVisit($visitId: ID!) {\n  getBillByVisit(visitId: $visitId) {\n    id\n    visitId\n    patientId\n    totalCost\n    paymentStatus\n    items {\n      description\n      cost\n      quantity\n    }\n    createdAt\n  }\n}",
+                "variables": "{\n  \"visitId\": \"V001\"\n}"
+              }
+            },
+            "url": {
+              "raw": "http://localhost:4001/graphql",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4001",
+              "path": ["graphql"]
+            }
+          }
+        },
+        {
+          "name": "Get All Bills",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetAllBills {\n  getAllBills {\n    id\n    visitId\n    patientId\n    totalCost\n    paymentStatus\n    createdAt\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "http://localhost:4001/graphql",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4001",
+              "path": ["graphql"]
+            }
+          }
+        },
+        {
+          "name": "Update Payment Status",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdatePaymentStatus($id: ID!, $paymentStatus: String!) {\n  updatePaymentStatus(id: $id, paymentStatus: $paymentStatus) {\n    id\n    paymentStatus\n    paymentDate\n    updatedAt\n  }\n}",
+                "variables": "{\n  \"id\": \"BILL_ID\",\n  \"paymentStatus\": \"PAID\"\n}"
+              }
+            },
+            "url": {
+              "raw": "http://localhost:4001/graphql",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4001",
+              "path": ["graphql"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pharmacy Service",
+      "item": [
+        {
+          "name": "Add Medicine",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation AddMedicine($input: MedicineInput!) {\n  addMedicine(input: $input) {\n    id\n    name\n    genericName\n    category\n    price\n    stock\n    unit\n    manufacturer\n    createdAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"name\": \"Paracetamol 500mg\",\n    \"genericName\": \"Acetaminophen\",\n    \"category\": \"PAINKILLER\",\n    \"price\": 5000,\n    \"stock\": 500,\n    \"unit\": \"tablet\",\n    \"description\": \"Obat pereda nyeri dan demam\",\n    \"manufacturer\": \"PT Kimia Farma\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "http://localhost:4002/graphql",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4002",
+              "path": ["graphql"]
+            }
+          }
+        },
+        {
+          "name": "Get All Medicines",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetMedicines {\n  getMedicines {\n    id\n    name\n    genericName\n    category\n    price\n    stock\n    unit\n    manufacturer\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "http://localhost:4002/graphql",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4002",
+              "path": ["graphql"]
+            }
+          }
+        },
+        {
+          "name": "Create Prescription",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreatePrescription($input: CreatePrescriptionInput!) {\n  createPrescription(input: $input) {\n    id\n    visitId\n    patientId\n    doctorId\n    medicines {\n      medicineName\n      quantity\n      dosage\n      price\n    }\n    totalCost\n    status\n    createdAt\n  }\n}",
+                "variables": "{\n  \"input\": {\n    \"visitId\": \"V001\",\n    \"patientId\": \"P001\",\n    \"doctorId\": \"D001\",\n    \"medicines\": [\n      {\n        \"medicineId\": \"MEDICINE_ID\",\n        \"quantity\": 10,\n        \"dosage\": \"3x1 sehari setelah makan\"\n      }\n    ],\n    \"notes\": \"Konsumsi sampai habis\"\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "http://localhost:4002/graphql",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4002",
+              "path": ["graphql"]
+            }
+          }
+        },
+        {
+          "name": "Dispense Prescription",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation DispensePrescription($id: ID!) {\n  dispensePrescription(id: $id) {\n    id\n    status\n    dispensedAt\n    medicines {\n      medicineName\n      quantity\n    }\n  }\n}",
+                "variables": "{\n  \"id\": \"PRESCRIPTION_ID\"\n}"
+              }
+            },
+            "url": {
+              "raw": "http://localhost:4002/graphql",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4002",
+              "path": ["graphql"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Health Checks",
+      "item": [
+        {
+          "name": "Billing Service Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:4001/health",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4001",
+              "path": ["health"]
+            }
+          }
+        },
+        {
+          "name": "Pharmacy Service Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:4002/health",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "4002",
+              "path": ["health"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

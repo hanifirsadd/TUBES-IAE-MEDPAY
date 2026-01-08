@@ -1,0 +1,133 @@
+# ========================================
+# PHARMACY SERVICE - GraphQL Queries
+# Port: 4002
+# URL: http://localhost:4002/graphql
+# ========================================
+# Pharmacy Service hanya mengelola OBAT (Medicines)
+# Untuk RESEP, gunakan Prescription Service (port 4004)
+# ========================================
+
+# 1. Add Medicine (Tambah Obat)
+mutation AddMedicine {
+  addMedicine(
+    input: {
+      name: "Paracetamol 500mg"
+      genericName: "Acetaminophen"
+      category: "PAINKILLER"
+      price: 5000
+      stock: 500
+      unit: "tablet"
+      description: "Obat pereda nyeri dan demam"
+      manufacturer: "PT Kimia Farma"
+      expiryDate: "2025-12-31"
+    }
+  ) {
+    id
+    name
+    price
+    stock
+    unit
+    createdAt
+  }
+}
+
+# 2. Get All Medicines
+query GetMedicines {
+  getMedicines {
+    id
+    name
+    genericName
+    category
+    price
+    stock
+    unit
+    manufacturer
+    isActive
+  }
+}
+
+# 3. Get Single Medicine
+query GetMedicine {
+  getMedicine(id: "MEDICINE_ID") {
+    id
+    name
+    genericName
+    category
+    price
+    stock
+    unit
+    description
+    manufacturer
+    expiryDate
+    isActive
+    createdAt
+    updatedAt
+  }
+}
+
+# 4. Search Medicines
+query SearchMedicines {
+  searchMedicines(query: "para") {
+    id
+    name
+    genericName
+    price
+    stock
+  }
+}
+
+# 5. Get Medicines by Category
+query GetMedicinesByCategory {
+  getMedicinesByCategory(category: "ANTIBIOTIC") {
+    id
+    name
+    price
+    stock
+  }
+}
+
+# 6. Get Low Stock Medicines
+query GetLowStockMedicines {
+  getLowStockMedicines(threshold: 50) {
+    id
+    name
+    stock
+    unit
+  }
+}
+
+# 7. Update Medicine Stock (Tambah/Kurang Stok)
+mutation UpdateMedicineStock {
+  updateMedicineStock(id: "MEDICINE_ID", quantity: 100) {
+    id
+    name
+    stock
+  }
+}
+
+# 8. Update Medicine (Edit Data Obat)
+mutation UpdateMedicine {
+  updateMedicine(
+    id: "MEDICINE_ID"
+    input: { price: 6000, stock: 200, description: "Deskripsi baru" }
+  ) {
+    id
+    name
+    price
+    stock
+    updatedAt
+  }
+}
+
+# 9. Delete Medicine (Soft Delete)
+mutation DeleteMedicine {
+  deleteMedicine(id: "MEDICINE_ID")
+}
+
+# ========================================
+# CONTOH KATEGORI OBAT:
+# - PAINKILLER (Pereda Nyeri)
+# - ANTIBIOTIC (Antibiotik)
+# - VITAMIN (Vitamin)
+# - OTHER (Lainnya)
+# ========================================

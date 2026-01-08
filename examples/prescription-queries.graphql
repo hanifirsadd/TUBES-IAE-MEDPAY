@@ -1,0 +1,178 @@
+# ========================================
+# PRESCRIPTION SERVICE - GraphQL Queries
+# Port: 4004
+# URL: http://localhost:4004/graphql
+# ========================================
+# Prescription Service mengelola RESEP (Prescriptions)
+# Terintegrasi dengan Pharmacy Service untuk validasi obat
+# ========================================
+
+# 1. Create Prescription (Buat Resep Baru)
+mutation CreatePrescription {
+  createPrescription(
+    input: {
+      visitId: "V001"
+      patientId: "P001"
+      doctorId: "D001"
+      medicines: [
+        {
+          medicineId: "MEDICINE_ID_1"
+          quantity: 10
+          dosage: "3x1 sehari setelah makan"
+        }
+        {
+          medicineId: "MEDICINE_ID_2"
+          quantity: 20
+          dosage: "2x1 sehari sebelum makan"
+        }
+      ]
+      notes: "Konsumsi sampai habis. Minum banyak air putih."
+    }
+  ) {
+    id
+    visitId
+    patientId
+    doctorId
+    medicines {
+      medicineId
+      medicineName
+      quantity
+      dosage
+      price
+    }
+    totalCost
+    status
+    notes
+    createdAt
+  }
+}
+
+# 2. Get All Prescriptions
+query GetAllPrescriptions {
+  getAllPrescriptions {
+    id
+    visitId
+    patientId
+    doctorId
+    medicines {
+      medicineName
+      quantity
+      dosage
+    }
+    totalCost
+    status
+    createdAt
+  }
+}
+
+# 3. Get Single Prescription
+query GetPrescription {
+  getPrescription(id: "PRESCRIPTION_ID") {
+    id
+    visitId
+    patientId
+    doctorId
+    medicines {
+      medicineId
+      medicineName
+      quantity
+      dosage
+      price
+    }
+    totalCost
+    status
+    notes
+    dispensedAt
+    createdAt
+    updatedAt
+  }
+}
+
+# 4. Get Prescriptions by Visit
+query GetPrescriptionsByVisit {
+  getPrescriptionsByVisit(visitId: "V001") {
+    id
+    medicines {
+      medicineName
+      quantity
+      dosage
+      price
+    }
+    totalCost
+    status
+    createdAt
+  }
+}
+
+# 5. Get Prescriptions by Patient
+query GetPrescriptionsByPatient {
+  getPrescriptionsByPatient(patientId: "P001") {
+    id
+    visitId
+    doctorId
+    medicines {
+      medicineName
+      quantity
+    }
+    totalCost
+    status
+    createdAt
+  }
+}
+
+# 6. Get Prescriptions by Status
+query GetPrescriptionsByStatus {
+  getPrescriptionsByStatus(status: PENDING) {
+    id
+    visitId
+    patientId
+    doctorId
+    totalCost
+    status
+    createdAt
+  }
+}
+
+# 7. Dispense Prescription (Serahkan Obat - Update Stok)
+mutation DispensePrescription {
+  dispensePrescription(id: "PRESCRIPTION_ID") {
+    id
+    status
+    dispensedAt
+    medicines {
+      medicineName
+      quantity
+    }
+  }
+}
+
+# 8. Update Prescription Status
+mutation UpdatePrescriptionStatus {
+  updatePrescriptionStatus(id: "PRESCRIPTION_ID", status: DISERAHKAN) {
+    id
+    status
+    updatedAt
+  }
+}
+
+# 9. Cancel Prescription
+mutation CancelPrescription {
+  cancelPrescription(id: "PRESCRIPTION_ID") {
+    id
+    status
+    updatedAt
+  }
+}
+
+# ========================================
+# STATUS RESEP:
+# - PENDING (Menunggu)
+# - DISERAHKAN (Sudah Diserahkan)
+# - CANCELLED (Dibatalkan)
+# ========================================
+
+# ========================================
+# CATATAN INTEGRASI:
+# - createPrescription: Validasi obat ke Pharmacy Service (cek stok & harga)
+# - dispensePrescription: Update stok obat di Pharmacy Service
+# ========================================

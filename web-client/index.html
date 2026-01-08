@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Billing & Farmasi Rumah Sakit</title>
+    <link rel="icon" type="image/png" href="logo.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .stat-card {
+            transition: transform 0.2s;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <!-- Navigation -->
+    <nav class="bg-blue-600 text-white shadow-lg">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <img src="logo.png" alt="Logo Rumah Sakit" class="h-16 w-16 object-contain">
+                    <div>
+                        <h1 class="text-2xl font-bold">Sistem Manajemen Rumah Sakit</h1>
+                        <p class="text-sm text-blue-200">Layanan Billing & Farmasi</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="flex items-center px-3 py-1 bg-green-500 rounded-full text-sm">
+                        <i class="fas fa-circle text-xs mr-2"></i> Aktif
+                    </span>
+                    <div class="flex items-center space-x-3">
+                        <div class="text-right">
+                            <p class="text-sm font-semibold" id="admin-name">Admin</p>
+                            <p class="text-xs text-blue-200" id="admin-role">ADMIN</p>
+                        </div>
+                        <button onclick="logout()" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm transition">
+                            <i class="fas fa-sign-out-alt mr-2"></i>Keluar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Tabs -->
+    <div class="bg-white shadow">
+        <div class="container mx-auto px-6">
+            <div class="flex space-x-1">
+                <button onclick="switchTab('dashboard')" class="tab-btn px-6 py-4 font-semibold text-gray-600 hover:text-blue-600 hover:bg-blue-50 border-b-2 border-transparent" data-tab="dashboard">
+                    <i class="fas fa-home mr-2"></i> Dasbor
+                </button>
+                <button onclick="switchTab('billing')" class="tab-btn px-6 py-4 font-semibold text-gray-600 hover:text-blue-600 hover:bg-blue-50 border-b-2 border-transparent" data-tab="billing">
+                    <i class="fas fa-file-invoice-dollar mr-2"></i> Tagihan
+                </button>
+                <button onclick="switchTab('pharmacy')" class="tab-btn px-6 py-4 font-semibold text-gray-600 hover:text-blue-600 hover:bg-blue-50 border-b-2 border-transparent" data-tab="pharmacy">
+                    <i class="fas fa-pills mr-2"></i> Farmasi
+                </button>
+                <button onclick="switchTab('prescriptions')" class="tab-btn px-6 py-4 font-semibold text-gray-600 hover:text-blue-600 hover:bg-blue-50 border-b-2 border-transparent" data-tab="prescriptions">
+                    <i class="fas fa-prescription mr-2"></i> Resep
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container mx-auto px-6 py-8">
+        
+        <!-- Dashboard Tab -->
+        <div id="dashboard" class="tab-content active">
+            <h2 class="text-3xl font-bold text-gray-800 mb-6">Ringkasan Dasbor</h2>
+            
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <div class="stat-card bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm font-semibold">Total Tagihan</p>
+                            <p id="stat-bills" class="text-3xl font-bold text-blue-600">0</p>
+                        </div>
+                        <div class="bg-blue-100 p-4 rounded-full">
+                            <i class="fas fa-file-invoice text-2xl text-blue-600"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stat-card bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm font-semibold">Pembayaran Tertunda</p>
+                            <p id="stat-pending" class="text-3xl font-bold text-orange-600">0</p>
+                        </div>
+                        <div class="bg-orange-100 p-4 rounded-full">
+                            <i class="fas fa-clock text-2xl text-orange-600"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stat-card bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm font-semibold">Total Obat</p>
+                            <p id="stat-medicines" class="text-3xl font-bold text-green-600">0</p>
+                        </div>
+                        <div class="bg-green-100 p-4 rounded-full">
+                            <i class="fas fa-pills text-2xl text-green-600"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stat-card bg-white rounded-lg shadow-md p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-500 text-sm font-semibold">Resep</p>
+                            <p id="stat-prescriptions" class="text-3xl font-bold text-purple-600">0</p>
+                        </div>
+                        <div class="bg-purple-100 p-4 rounded-full">
+                            <i class="fas fa-prescription text-2xl text-purple-600"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">
+                        <i class="fas fa-file-invoice-dollar text-blue-600 mr-2"></i>
+                        Tagihan Terbaru
+                    </h3>
+                    <div id="recent-bills" class="space-y-3">
+                        <p class="text-gray-500 text-center py-4">Memuat...</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">
+                        <i class="fas fa-prescription text-purple-600 mr-2"></i>
+                        Resep Terbaru
+                    </h3>
+                    <div id="recent-prescriptions" class="space-y-3">
+                        <p class="text-gray-500 text-center py-4">Memuat...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Billing Tab -->
+        <div id="billing" class="tab-content">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl font-bold text-gray-800">Manajemen Tagihan</h2>
+                <button onclick="showCreateBillModal()" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 shadow-md">
+                    <i class="fas fa-plus mr-2"></i> Buat Tagihan Baru
+                </button>
+            </div>
+
+            <!-- Bills List -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="mb-4 flex space-x-4">
+                    <input type="text" id="search-bill-visit" placeholder="Cari berdasarkan ID Kunjungan..." class="flex-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <button onclick="searchBill()" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700">
+                        <i class="fas fa-search mr-2"></i> Cari
+                    </button>
+                    <button onclick="loadAllBills()" class="bg-gray-600 text-white px-6 py-2 rounded-lg hover:bg-gray-700">
+                        <i class="fas fa-refresh mr-2"></i> Muat Ulang
+                    </button>
+                </div>
+                <div id="bills-list" class="overflow-x-auto">
+                    <p class="text-gray-500 text-center py-8">Memuat tagihan...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pharmacy Tab -->
+        <div id="pharmacy" class="tab-content">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl font-bold text-gray-800">Inventaris Obat</h2>
+                <button onclick="showAddMedicineModal()" class="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 shadow-md">
+                    <i class="fas fa-plus mr-2"></i> Tambah Obat
+                </button>
+            </div>
+
+            <!-- Medicines List -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="mb-4 flex space-x-4">
+                    <input type="text" id="search-medicine" placeholder="Cari obat..." class="flex-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+                    <button onclick="searchMedicines()" class="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700">
+                        <i class="fas fa-search mr-2"></i> Cari
+                    </button>
+                    <button onclick="loadAllMedicines()" class="bg-gray-600 text-white px-6 py-2 rounded-lg hover:bg-gray-700">
+                        <i class="fas fa-refresh mr-2"></i> Muat Ulang
+                    </button>
+                </div>
+                <div id="medicines-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <p class="text-gray-500 text-center py-8 col-span-3">Memuat obat...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Prescriptions Tab -->
+        <div id="prescriptions" class="tab-content">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl font-bold text-gray-800">Resep</h2>
+                <button onclick="showCreatePrescriptionModal()" class="bg-purple-600 text-white px-6 py-3 rounded-lg hover:bg-purple-700 shadow-md">
+                    <i class="fas fa-plus mr-2"></i> Buat Resep
+                </button>
+            </div>
+
+            <!-- Prescriptions List -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="mb-4 flex space-x-4">
+                    <button onclick="filterPrescriptions('all')" class="filter-btn px-4 py-2 rounded-lg bg-purple-600 text-white">Semua</button>
+                    <button onclick="filterPrescriptions('PENDING')" class="filter-btn px-4 py-2 rounded-lg bg-gray-200 text-gray-700">Tertunda</button>
+                    <button onclick="filterPrescriptions('DISERAHKAN')" class="filter-btn px-4 py-2 rounded-lg bg-gray-200 text-gray-700">Selesai</button>
+                    <button onclick="loadAllPrescriptions()" class="ml-auto bg-gray-600 text-white px-6 py-2 rounded-lg hover:bg-gray-700">
+                        <i class="fas fa-refresh mr-2"></i> Muat Ulang
+                    </button>
+                </div>
+                <div id="prescriptions-list" class="space-y-4">
+                    <p class="text-gray-500 text-center py-8">Memuat resep...</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Modals will be added via JavaScript -->
+    <div id="modal-container"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>

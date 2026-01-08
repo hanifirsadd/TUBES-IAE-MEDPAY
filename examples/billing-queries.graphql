@@ -1,0 +1,161 @@
+# ========================================
+# BILLING SERVICE - GraphQL Queries
+# Port: 4001
+# URL: http://localhost:4001/graphql
+# ========================================
+# Billing Service mengelola TAGIHAN (Bills)
+# Terintegrasi dengan HIS (Sistem A) untuk validasi visit
+# ========================================
+
+# 1. Create Bill (Membuat Tagihan)
+mutation CreateBill {
+  createBill(
+    input: {
+      visitId: "V001"
+      patientId: "P001"
+      items: [
+        {
+          description: "Konsultasi Dokter Spesialis"
+          cost: 250000
+          quantity: 1
+        }
+        { description: "Pemeriksaan Lab", cost: 150000, quantity: 1 }
+        { description: "Obat-obatan", cost: 75000, quantity: 1 }
+      ]
+    }
+  ) {
+    id
+    visitId
+    patientId
+    totalCost
+    paymentStatus
+    items {
+      description
+      cost
+      quantity
+    }
+    createdAt
+  }
+}
+
+# 2. Get Bill by Visit (Query Utama untuk Integrasi dengan HIS)
+query GetBillByVisit {
+  getBillByVisit(visitId: "V001") {
+    id
+    visitId
+    patientId
+    totalCost
+    paymentStatus
+    items {
+      description
+      cost
+      quantity
+    }
+    paymentDate
+    createdAt
+  }
+}
+
+# 3. Get Single Bill
+query GetBill {
+  getBill(id: "BILL_ID") {
+    id
+    visitId
+    patientId
+    totalCost
+    paymentStatus
+    items {
+      description
+      cost
+      quantity
+    }
+    paymentDate
+    createdAt
+    updatedAt
+  }
+}
+
+# 4. Get Bills by Patient
+query GetBillsByPatient {
+  getBillsByPatient(patientId: "P001") {
+    id
+    visitId
+    totalCost
+    paymentStatus
+    createdAt
+  }
+}
+
+# 5. Get All Bills
+query GetAllBills {
+  getAllBills {
+    id
+    visitId
+    patientId
+    totalCost
+    paymentStatus
+    createdAt
+  }
+}
+
+# 6. Get Bills by Status
+query GetBillsByStatus {
+  getBillsByStatus(paymentStatus: PENDING) {
+    id
+    visitId
+    patientId
+    totalCost
+    paymentStatus
+    createdAt
+  }
+}
+
+# 7. Update Payment Status (Pasien Membayar)
+mutation UpdatePaymentStatus {
+  updatePaymentStatus(id: "BILL_ID", paymentStatus: PAID) {
+    id
+    paymentStatus
+    paymentDate
+    updatedAt
+  }
+}
+
+# 8. Update Bill (Edit Tagihan)
+mutation UpdateBill {
+  updateBill(
+    id: "BILL_ID"
+    input: {
+      items: [
+        { description: "Konsultasi Dokter", cost: 200000, quantity: 1 }
+        { description: "Obat", cost: 50000, quantity: 1 }
+      ]
+    }
+  ) {
+    id
+    totalCost
+    items {
+      description
+      cost
+      quantity
+    }
+    updatedAt
+  }
+}
+
+# 9. Delete Bill
+mutation DeleteBill {
+  deleteBill(id: "BILL_ID")
+}
+
+# ========================================
+# STATUS PEMBAYARAN:
+# - PENDING (Belum Dibayar)
+# - PAID (Sudah Dibayar)
+# - CANCELLED (Dibatalkan)
+# ========================================
+
+# ========================================
+# CATATAN INTEGRASI:
+# - createBill: Validasi visitId ke HIS (Sistem A)
+# - getBillByVisit: Digunakan oleh HIS untuk cek tagihan
+# ========================================

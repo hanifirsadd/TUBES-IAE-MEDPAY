@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test API Connection</title>
+</head>
+<body>
+    <h1>Test API Connection</h1>
+    <button onclick="testBilling()">Test Billing API</button>
+    <button onclick="testPharmacy()">Test Pharmacy API</button>
+    <pre id="result"></pre>
+
+    <script>
+        async function testBilling() {
+            const result = document.getElementById('result');
+            try {
+                const response = await fetch('http://localhost:4001/graphql', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        query: 'query { getAllBills { id patientId paymentStatus } }'
+                    })
+                });
+                const data = await response.json();
+                result.textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                result.textContent = 'Error: ' + error.message;
+            }
+        }
+
+        async function testPharmacy() {
+            const result = document.getElementById('result');
+            try {
+                const response = await fetch('http://localhost:4002/graphql', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        query: 'query { getMedicines { id name stock } }'
+                    })
+                });
+                const data = await response.json();
+                result.textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                result.textContent = 'Error: ' + error.message;
+            }
+        }
+    </script>
+</body>
+</html>

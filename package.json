@@ -1,0 +1,33 @@
+{
+  "name": "hospital-billing-pharmacy-system",
+  "version": "1.0.0",
+  "description": "Sistema Hospital Billing & Pharmacy System - Sistem Tagihan & Obat Rumah Sakit",
+  "main": "index.js",
+  "scripts": {
+    "billing": "cd billing-service && npm start",
+    "pharmacy": "cd pharmacy-service && npm start",
+    "login": "cd login-service && npm start",
+    "web": "cd web-client && npm start",
+    "install-all": "npm install && cd billing-service && npm install && cd ../pharmacy-service && npm install && cd ../login-service && npm install && cd ../web-client && npm install",
+    "dev": "concurrently \"npm run billing\" \"npm run pharmacy\" \"npm run login\"",
+    "dev-all": "concurrently \"npm run billing\" \"npm run pharmacy\" \"npm run login\" \"npm run web\"",
+    "seed-billing": "cd billing-service && node seed.js",
+    "seed-pharmacy": "cd pharmacy-service && node seed.js",
+    "seed-login": "cd login-service && node seed.js",
+    "seed": "npm run seed-billing && npm run seed-pharmacy && npm run seed-login",
+    "docker-up": "docker-compose up -d",
+    "docker-down": "docker-compose down"
+  },
+  "keywords": [
+    "hospital",
+    "billing",
+    "pharmacy",
+    "graphql",
+    "microservices"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

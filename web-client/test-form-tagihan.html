@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Form Tagihan Baru</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-100 p-8">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-3xl font-bold mb-6">Test Form Tagihan Baru</h1>
+        
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4">Fitur yang Ditest:</h2>
+            <ul class="list-disc list-inside space-y-2">
+                <li>✅ Auto-generate ID Kunjungan dan ID Pasien</li>
+                <li>✅ Form item tagihan tanpa dropdown obat</li>
+                <li>✅ Tambah item tagihan dengan tombol "+"</li>
+                <li>✅ Hapus item tagihan dengan tombol "×"</li>
+            </ul>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-2xl font-bold mb-6">Buat Tagihan Baru</h3>
+            <form onsubmit="handleSubmit(event)">
+                <div class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-semibold mb-2">ID Kunjungan</label>
+                            <input type="text" id="bill-visit-id" value="V009" required class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50">
+                            <p class="text-xs text-gray-500 mt-1">ID otomatis terisi (dapat diubah)</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-2">ID Pasien</label>
+                            <input type="text" id="bill-patient-id" value="P006" required class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50">
+                            <p class="text-xs text-gray-500 mt-1">ID otomatis terisi (dapat diubah)</p>
+                        </div>
+                    </div>
+                    
+                    <div id="bill-items">
+                        <label class="block text-sm font-semibold mb-2">Item Tagihan</label>
+                        <div class="bill-item space-y-2 mb-4 p-4 bg-gray-50 rounded-lg relative">
+                            <input type="text" placeholder="Deskripsi" class="item-description w-full px-4 py-2 border rounded-lg" required>
+                            <div class="flex space-x-2">
+                                <input type="number" placeholder="Biaya" class="item-cost flex-1 px-4 py-2 border rounded-lg" required>
+                                <input type="number" placeholder="Jumlah" class="item-quantity flex-1 px-4 py-2 border rounded-lg" value="1" required>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="addBillItem()" class="text-blue-600 hover:text-blue-800">
+                        <i class="fas fa-plus mr-2"></i> Tambah Item Lain
+                    </button>
+                </div>
+                <div class="flex space-x-4 mt-6">
+                    <button type="submit" class="flex-1 bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700">
+                        Buat Tagihan
+                    </button>
+                    <button type="button" onclick="resetForm()" class="flex-1 bg-gray-300 text-gray-700 py-3 rounded-lg hover:bg-gray-400">
+                        Reset
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div id="result" class="mt-6 bg-white rounded-lg shadow p-6 hidden">
+            <h3 class="text-xl font-bold mb-4">Hasil:</h3>
+            <pre id="result-content" class="bg-gray-100 p-4 rounded overflow-auto"></pre>
+        </div>
+    </div>
+
+    <script>
+        function addBillItem() {
+            const itemHtml = `
+                <div class="bill-item space-y-2 mb-4 p-4 bg-gray-50 rounded-lg relative">
+                    <button type="button" onclick="this.parentElement.remove()" class="absolute top-2 right-2 text-red-600 hover:text-red-800">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    <input type="text" placeholder="Deskripsi" class="item-description w-full px-4 py-2 border rounded-lg" required>
+                    <div class="flex space-x-2">
+                        <input type="number" placeholder="Biaya" class="item-cost flex-1 px-4 py-2 border rounded-lg" required>
+                        <input type="number" placeholder="Jumlah" class="item-quantity flex-1 px-4 py-2 border rounded-lg" value="1" required>
+                    </div>
+                </div>
+            `;
+            document.getElementById('bill-items').insertAdjacentHTML('beforeend', itemHtml);
+        }
+
+        function handleSubmit(event) {
+            event.preventDefault();
+            
+            const visitId = document.getElementById('bill-visit-id').value;
+            const patientId = document.getElementById('bill-patient-id').value;
+            
+            const items = Array.from(document.querySelectorAll('.bill-item')).map(item => ({
+                description: item.querySelector('.item-description').value,
+                cost: parseFloat(item.querySelector('.item-cost').value),
+                quantity: parseInt(item.querySelector('.item-quantity').value)
+            }));
+
+            const totalCost = items.reduce((sum, item) => sum + (item.cost * item.quantity), 0);
+            
+            const result = {
+                visitId,
+                patientId,
+                items,
+                totalCost,
+                itemCount: items.length
+            };
+            
+            document.getElementById('result-content').textContent = JSON.stringify(result, null, 2);
+            document.getElementById('result').classList.remove('hidden');
+        }
+
+        function resetForm() {
+            document.querySelector('form').reset();
+            document.getElementById('bill-items').innerHTML = `
+                <label class="block text-sm font-semibold mb-2">Item Tagihan</label>
+                <div class="bill-item space-y-2 mb-4 p-4 bg-gray-50 rounded-lg relative">
+                    <input type="text" placeholder="Deskripsi" class="item-description w-full px-4 py-2 border rounded-lg" required>
+                    <div class="flex space-x-2">
+                        <input type="number" placeholder="Biaya" class="item-cost flex-1 px-4 py-2 border rounded-lg" required>
+                        <input type="number" placeholder="Jumlah" class="item-quantity flex-1 px-4 py-2 border rounded-lg" value="1" required>
+                    </div>
+                </div>
+            `;
+            document.getElementById('result').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
