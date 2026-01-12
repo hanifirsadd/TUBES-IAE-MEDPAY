@@ -221,7 +221,12 @@ const seedDatabase = async () => {
 
         // Clear existing data
         console.log('🗑️  Menghapus data resep yang ada...');
-        await Prescription.deleteMany({});
+        try {
+            await Prescription.deleteMany({});
+            console.log('✅ Data lama berhasil dihapus');
+        } catch (deleteError) {
+            console.log('⚠️  Tidak dapat menghapus data lama, melanjutkan...');
+        }
 
         // Insert prescriptions
         console.log('📝 Membuat data resep contoh...');

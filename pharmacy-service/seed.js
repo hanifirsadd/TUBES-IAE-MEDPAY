@@ -4,7 +4,7 @@ require('dotenv').config();
 // Connect to MongoDB
 const connectDB = async () => {
     try {
-        await mongoose.connect(process.env.DATABASE_URL || 'mongodb://localhost:27017/pharmacy_db');
+        await mongoose.connect(process.env.DATABASE_URL || 'mongodb://admin:admin123@localhost:27018/pharmacy_db?authSource=admin');
         console.log('✅ Connected to Pharmacy Database');
     } catch (error) {
         console.error('❌ Connection Error:', error.message);
@@ -354,8 +354,13 @@ async function seedPharmacyDB() {
         await connectDB();
         
         console.log('🗑️  Menghapus data yang ada...');
-        await Medicine.deleteMany({});
-        await Prescription.deleteMany({});
+        try {
+            await Medicine.deleteMany({});
+            await Prescription.deleteMany({});
+            console.log('✅ Data lama berhasil dihapus');
+        } catch (deleteError) {
+            console.log('⚠️  Tidak dapat menghapus data lama, melanjutkan...');
+        }
         
         console.log('💊 Membuat data obat contoh...');
         const createdMedicines = await Medicine.insertMany(sampleMedicines);

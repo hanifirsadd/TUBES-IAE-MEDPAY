@@ -1,6 +1,7 @@
 const express = require('express');
-const { ApolloServer } = require('apollo-server-express');
-const { ApolloServerPluginLandingPageGraphQLPlayground } = require('apollo-server-core');
+const { ApolloServer } = require('@apollo/server');
+const { expressMiddleware } = require('@apollo/server/express4');
+const { ApolloServerPluginLandingPageLocalDefault } = require('@apollo/server/plugin/landingPage/default');
 const mongoose = require('mongoose');
 const cors = require('cors');
 require('dotenv').config();
@@ -11,20 +12,7 @@ const { verifyToken, extractToken } = require('./utils/auth');
 const Admin = require('./models/Admin');
 
 const app = express();
-
-// Middleware
-app.use(cors());
-app.use(express.json());
-
-// Health check endpoint
-app.get('/health', (req, res) => {
-    res.json({
-        status: 'OK',
-        service: 'Login Service',
-        timestamp: new Date().toISOString(),
-        database: mongoose.connection.readyState === 1 ? 'Connected' : 'Disconnected'
-    });
-});
+const PORT = process.env.PORT || 4003;
 
 // Connect to MongoDB
 mongoose.connect(process.env.DATABASE_URL || 'mongodb://localhost:27017/auth_db')
@@ -53,22 +41,37 @@ const context = async ({ req }) => {
 const server = new ApolloServer({
     typeDefs,
     resolvers: authResolvers,
-    context,
     introspection: true,
     plugins: [
-        ApolloServerPluginLandingPageGraphQLPlayground()
+        ApolloServerPluginLandingPageLocalDefault({ embed: true })
     ]
 });
 
 const startServer = async () => {
     await server.start();
-    server.applyMiddleware({ app, path: '/graphql' });
 
-    const PORT = process.env.PORT || 4003;
+    // Middleware
+    app.use(cors());
+    app.use(express.json());
+
+    // Health check endpoint
+    app.get('/health', (req, res) => {
+        res.json({
+            status: 'OK',
+            service: 'Login Service',
+            timestamp: new Date().toISOString(),
+            database: mongoose.connection.readyState === 1 ? 'Connected' : 'Disconnected'
+        });
+    });
+
+    // GraphQL endpoint with context
+    app.use('/graphql', expressMiddleware(server, {
+        context
+    }));
     
     app.listen(PORT, () => {
         console.log(`🚀 Login Service berjalan di http://localhost:${PORT}`);
-        console.log(`📊 GraphQL Playground: http://localhost:${PORT}${server.graphqlPath}`);
+        console.log(`📡 GraphQL endpoint: http://localhost:${PORT}/graphql`);
     });
 };
 

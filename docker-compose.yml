@@ -1,11 +1,9 @@
-version: "3.8"
-
 services:
   mongodb:
     image: mongo:7.0
     container_name: billing-pharmacy-mongodb
     ports:
-      - "27017:27017"
+      - "27018:27017"
     environment:
       MONGO_INITDB_ROOT_USERNAME: admin
       MONGO_INITDB_ROOT_PASSWORD: admin123
@@ -13,6 +11,7 @@ services:
       - mongodb_data:/data/db
     networks:
       - hospital-network
+      - integration-network
 
   billing-service:
     build:
@@ -24,12 +23,13 @@ services:
     environment:
       PORT: 4001
       DATABASE_URL: mongodb://admin:admin123@mongodb:27017/billing_db?authSource=admin
-      HIS_GRAPHQL_URL: http://his-service:4000/graphql
+      HIS_GRAPHQL_URL: http://his-gateway:4000/graphql
       NODE_ENV: production
     depends_on:
       - mongodb
     networks:
       - hospital-network
+      - integration-network
     restart: unless-stopped
 
   pharmacy-service:
@@ -93,3 +93,5 @@ volumes:
 networks:
   hospital-network:
     driver: bridge
+  integration-network:
+    external: true

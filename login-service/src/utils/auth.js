@@ -1,6 +1,9 @@
 const jwt = require('jsonwebtoken');
 
 const generateToken = (admin) => {
+    const jwtSecret = process.env.JWT_SECRET || 'hospital-management-system-jwt-secret-key-2026';
+    const jwtExpiresIn = process.env.JWT_EXPIRES_IN || '24h';
+    
     return jwt.sign(
         {
             id: admin._id,
@@ -8,9 +11,9 @@ const generateToken = (admin) => {
             email: admin.email,
             role: admin.role
         },
-        process.env.JWT_SECRET,
+        jwtSecret,
         {
-            expiresIn: process.env.JWT_EXPIRES_IN || '24h'
+            expiresIn: jwtExpiresIn.trim() // Trim any whitespace that might cause issues
         }
     );
 };

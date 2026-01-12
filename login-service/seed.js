@@ -5,7 +5,7 @@ require('dotenv').config();
 // Connect to MongoDB
 const connectDB = async () => {
     try {
-        await mongoose.connect(process.env.DATABASE_URL || 'mongodb://localhost:27017/auth_db');
+        await mongoose.connect(process.env.DATABASE_URL || 'mongodb://admin:admin123@localhost:27018/auth_db?authSource=admin');
         console.log('✅ Terhubung ke Auth Database');
     } catch (error) {
         console.error('❌ Error Koneksi:', error.message);
@@ -55,7 +55,12 @@ async function seedAuthDB() {
         await connectDB();
         
         console.log('🗑️  Menghapus admin yang ada...');
-        await Admin.deleteMany({});
+        try {
+            await Admin.deleteMany({});
+            console.log('✅ Data lama berhasil dihapus');
+        } catch (deleteError) {
+            console.log('⚠️  Tidak dapat menghapus data lama, melanjutkan...');
+        }
         
         console.log('👥 Membuat akun admin contoh...');
         // Use create() instead of insertMany() to trigger pre-save hooks (password hashing)

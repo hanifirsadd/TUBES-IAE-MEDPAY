@@ -1,274 +1,412 @@
-# 🚀 Quick Start Guide
+# 🚀 Quick Start Guide - MedPay System
 
-## Hospital Billing & Pharmacy System
+> Get the Hospital Billing & Pharmacy System running in 5 minutes
 
-### 1️⃣ Prerequisites
+## 📋 Prerequisites
 
-- Node.js 18+ installed
-- MongoDB installed and running
-- Git (optional)
+Before starting, ensure you have:
 
-### 2️⃣ Installation Steps
-
-#### Option A: Manual Setup (Development)
-
-1. **Install root dependencies**
-
-   ```bash
-   npm install
-   ```
-
-2. **Setup Billing Service**
-
-   ```bash
-   cd billing-service
-   npm install
-   cp .env.example .env
-   # Edit .env file with your database URL
-   ```
-
-3. **Setup Pharmacy Service**
-
-   ```bash
-   cd ../pharmacy-service
-   npm install
-   cp .env.example .env
-   # Edit .env file with your database URL
-   ```
-
-4. **Start MongoDB** (if not running)
-
-   ```bash
-   # Windows
-   net start MongoDB
-
-   # Linux/Mac
-   sudo systemctl start mongodb
-
-   # Or using Docker
-   docker run -d -p 27017:27017 --name mongodb mongo:7.0
-   ```
-
-5. **Run Services**
-
-   ```bash
-   # From root directory
-   npm run dev
-
-   # Or run individually
-   npm run billing   # Terminal 1
-   npm run pharmacy  # Terminal 2
-   ```
-
-#### Option B: Docker Setup (Recommended)
-
-1. **Start all services with Docker**
-
-   ```bash
-   npm run docker-up
-   ```
-
-2. **Check services are running**
-
-   ```bash
-   docker ps
-   ```
-
-3. **View logs**
-
-   ```bash
-   docker logs billing-service
-   docker logs pharmacy-service
-   ```
-
-4. **Stop services**
-   ```bash
-   npm run docker-down
-   ```
-
-### 3️⃣ Verify Installation
-
-**Billing Service**: http://localhost:4001/graphql  
-**Pharmacy Service**: http://localhost:4002/graphql
-
-**Health Checks**:
-
-- http://localhost:4001/health
-- http://localhost:4002/health
-
-### 4️⃣ Test the System
-
-#### Using GraphQL Playground
-
-1. Open http://localhost:4001/graphql
-2. Try this query:
-   ```graphql
-   query {
-     getAllBills {
-       id
-       totalCost
-       paymentStatus
-     }
-   }
-   ```
-
-#### Using PowerShell Scripts (Windows)
-
-```powershell
-# Test Billing Service
-.\scripts\test-billing.ps1
-
-# Test Pharmacy Service
-.\scripts\test-pharmacy.ps1
-```
-
-#### Using Bash Scripts (Linux/Mac)
-
-```bash
-# Make scripts executable
-chmod +x scripts/*.sh
-
-# Test Billing Service
-./scripts/test-billing.sh
-
-# Test Pharmacy Service
-./scripts/test-pharmacy.sh
-```
-
-### 5️⃣ Example Usage Flow
-
-#### Scenario: Create a patient bill with prescription
-
-1. **Add Medicine** (Pharmacy Service)
-
-   ```graphql
-   mutation {
-     addMedicine(
-       input: {
-         name: "Paracetamol 500mg"
-         category: "PAINKILLER"
-         price: 5000
-         stock: 500
-         unit: "tablet"
-       }
-     ) {
-       id
-       name
-     }
-   }
-   ```
-
-2. **Create Prescription**
-
-   ```graphql
-   mutation {
-     createPrescription(
-       input: {
-         visitId: "V001"
-         patientId: "P001"
-         doctorId: "D001"
-         medicines: [
-           { medicineId: "MEDICINE_ID", quantity: 10, dosage: "3x1 sehari" }
-         ]
-       }
-     ) {
-       id
-       totalCost
-     }
-   }
-   ```
-
-3. **Create Bill** (Billing Service)
-
-   ```graphql
-   mutation {
-     createBill(
-       input: {
-         visitId: "V001"
-         patientId: "P001"
-         items: [
-           { description: "Konsultasi Dokter", cost: 200000, quantity: 1 }
-           { description: "Obat", cost: 50000, quantity: 1 }
-         ]
-       }
-     ) {
-       id
-       totalCost
-       paymentStatus
-     }
-   }
-   ```
-
-4. **Get Bill** (For HIS Integration)
-   ```graphql
-   query {
-     getBillByVisit(visitId: "V001") {
-       totalCost
-       paymentStatus
-     }
-   }
-   ```
-
-### 6️⃣ Troubleshooting
-
-**Problem**: Cannot connect to MongoDB  
-**Solution**:
-
-```bash
-# Check if MongoDB is running
-mongosh
-# Or start MongoDB
-net start MongoDB  # Windows
-```
-
-**Problem**: Port already in use  
-**Solution**: Change PORT in .env file
-
-```env
-PORT=4003  # Change to available port
-```
-
-**Problem**: Module not found  
-**Solution**: Reinstall dependencies
-
-```bash
-npm run install-all
-```
-
-### 7️⃣ Next Steps
-
-- ✅ Review GraphQL schemas in `src/schema/typeDefs.js`
-- ✅ Check example queries in `examples/` folder
-- ✅ Test integration with HIS system
-- ✅ Configure production environment variables
-- ✅ Set up monitoring and logging
-
-### 8️⃣ Useful Commands
-
-```bash
-# Development
-npm run dev              # Run both services
-npm run billing          # Run billing service only
-npm run pharmacy         # Run pharmacy service only
-
-# Docker
-npm run docker-up        # Start all services
-npm run docker-down      # Stop all services
-docker logs billing-service -f    # View logs
-
-# Database
-mongosh                  # Connect to MongoDB
-use billing_db          # Switch to billing database
-db.bills.find()         # Query bills
-```
-
-### 📚 Additional Resources
-
-- GraphQL Playground: http://localhost:4001/graphql
-- Example Queries: `/examples` folder
-- API Documentation: See README.md
-- Integration Guide: `/examples/integration-examples.graphql`
+- ✅ **Node.js 18+** installed
+- ✅ **MongoDB** installed (or Docker for database)
+- ✅ **Windows 11** (for local mode setup)
 
 ---
 
-**Need Help?** Check the full README.md or examples folder for more detailed documentation.
+## ⚡ Fast Setup (Recommended)
+
+### Step 1: Install Dependencies
+
+```bash
+cd billing-pharmacy
+npm run install-all
+```
+
+⏱️ Takes ~2-3 minutes
+
+### Step 2: Start MongoDB
+
+```bash
+# Using Docker (recommended)
+docker run -d -p 27018:27017 --name medpay-mongodb mongo:7.0
+
+# Or use existing MongoDB
+# Make sure it's running on port 27017 or 27018
+```
+
+### Step 3: Seed Databases
+
+```bash
+# From billing-pharmacy folder
+cd login-service
+node seed.js
+cd ..
+
+cd pharmacy-service
+node seed.js
+cd ..
+```
+
+✅ **Creates**:
+
+- 4 admin accounts
+- 15 medicines
+- Sample data
+
+### Step 4: Start All Services
+
+```bash
+# Start all services at once
+npm run dev-all
+```
+
+✅ **Services starting**:
+
+- Login Service → Port 4003
+- Billing Service → Port 4001
+- Pharmacy Service → Port 4002
+- Web Client → Port 3000
+
+### Step 5: Login & Use System
+
+**Open browser**: http://localhost:3000/login.html
+
+**Login with**:
+
+- Username: `admin`
+- Password: `admin123`
+
+🎉 **You're ready!** The dashboard will open automatically.
+
+---
+
+## 🔐 Default User Accounts
+
+| Username   | Password      | Role           | Access             |
+| ---------- | ------------- | -------------- | ------------------ |
+| `admin`    | `admin123`    | Administrator  | Full system access |
+| `billing`  | `billing123`  | Billing Staff  | Billing management |
+| `pharmacy` | `pharmacy123` | Pharmacy Staff | Pharmacy inventory |
+
+---
+
+## 🌐 Service URLs
+
+| Service             | URL                              | Description            |
+| ------------------- | -------------------------------- | ---------------------- |
+| 🔐 **Web Login**    | http://localhost:3000/login.html | Login page             |
+| 🌐 **Dashboard**    | http://localhost:3000            | Main application       |
+| 🔑 **Auth API**     | http://localhost:4003/graphql    | Authentication GraphQL |
+| 💰 **Billing API**  | http://localhost:4001/graphql    | Billing GraphQL        |
+| 💊 **Pharmacy API** | http://localhost:4002/graphql    | Pharmacy GraphQL       |
+
+---
+
+## 📱 Using the Web Interface
+
+### Dashboard Overview
+
+After login, you'll see:
+
+- 📊 Total bills and pending payments
+- 💊 Medicine inventory count
+- 📝 Recent bills and prescriptions
+- 🔔 Low stock alerts
+
+### Create a New Bill
+
+1. Click **"Billing"** tab
+2. Click **"Create New Bill"** button
+3. Select patient from HIS (auto-populated)
+4. Select visit from patient's visits
+5. Add bill items:
+   - Description: "Konsultasi Dokter"
+   - Cost: 200000
+   - Quantity: 1
+6. Click **"Create Bill"**
+
+✅ Bill created with automatic total calculation!
+
+### Add Medicine to Inventory
+
+1. Click **"Pharmacy"** tab
+2. Click **"Add Medicine"** button
+3. Fill in:
+   - Name: "Paracetamol 500mg"
+   - Category: "Painkiller"
+   - Price: 5000
+   - Stock: 500
+   - Unit: "tablet"
+4. Click **"Add Medicine"**
+
+✅ Medicine added to inventory!
+
+### Create Prescription
+
+1. Click **"Prescriptions"** tab
+2. Click **"Create Prescription"** button
+3. Enter:
+   - Visit ID: V001
+   - Patient ID: P001
+   - Doctor ID: D001
+4. Select medicine from dropdown
+5. Enter quantity and dosage
+6. Click **"Create Prescription"**
+
+✅ Prescription created with cost calculation!
+
+---
+
+## 🔗 HIS Integration Setup
+
+### For Complete Integration with HIS
+
+1. **Ensure HIS Gateway is running** at `http://localhost:4000/graphql`
+2. **MedPay will automatically**:
+   - Fetch patient list from HIS
+   - Load patient visits for bill creation
+   - Validate payments for visit creation
+
+### Test Integration
+
+```graphql
+# Query MedPay from HIS
+query {
+  checkPayment(patientId: "P001") {
+    status
+    message
+    totalUnpaid
+  }
+}
+```
+
+---
+
+## 🧪 Testing via GraphQL Playground
+
+### Test Billing Service
+
+1. Open http://localhost:4001/graphql
+2. Try this query:
+
+```graphql
+query {
+  getAllBills {
+    id
+    visitId
+    totalCost
+    paymentStatus
+  }
+}
+```
+
+### Test Pharmacy Service
+
+1. Open http://localhost:4002/graphql
+2. Try this query:
+
+```graphql
+query {
+  getMedicines {
+    id
+    name
+    price
+    stock
+  }
+}
+```
+
+### Test Login Service
+
+1. Open http://localhost:4003/graphql
+2. Try this mutation:
+
+```graphql
+mutation {
+  login(input: { username: "admin", password: "admin123" }) {
+    success
+    token
+    admin {
+      username
+      fullName
+      role
+    }
+  }
+}
+```
+
+---
+
+## 🐛 Troubleshooting
+
+### Problem: Cannot connect to MongoDB
+
+**Solution**:
+
+```bash
+# Check if MongoDB container is running
+docker ps
+
+# Restart MongoDB
+docker restart medpay-mongodb
+
+# Or start new one
+docker run -d -p 27018:27017 --name medpay-mongodb mongo:7.0
+```
+
+### Problem: Port already in use
+
+**Solution**:
+
+```powershell
+# Check what's using the port
+netstat -ano | findstr :4001
+netstat -ano | findstr :4002
+netstat -ano | findstr :4003
+netstat -ano | findstr :3000
+
+# Kill the process
+taskkill /PID <PID> /F
+```
+
+### Problem: JWT "expiresIn" error
+
+**Solution**:
+
+```bash
+# Check login-service/.env
+# Make sure JWT_EXPIRES_IN is a string: "24h" not 24
+JWT_EXPIRES_IN=24h
+```
+
+### Problem: Services won't start
+
+**Solution**:
+
+```bash
+# Reinstall dependencies
+cd billing-pharmacy
+rm -rf node_modules
+rm -rf */node_modules
+npm run install-all
+
+# Try again
+npm run dev-all
+```
+
+### Problem: Web client shows no data
+
+**Solution**:
+
+```bash
+# Make sure all services are running
+# Check browser console (F12) for errors
+# Verify MongoDB has data
+
+# Re-seed databases
+cd login-service && node seed.js && cd ..
+cd pharmacy-service && node seed.js && cd ..
+```
+
+### Problem: Cannot see HIS patients in dropdown
+
+**Solution**:
+
+- Make sure HIS Gateway is running at http://localhost:4000/graphql
+- Check browser console for CORS errors
+- Verify HIS has patient data (run HIS seed script)
+
+---
+
+## 🔄 Starting Fresh
+
+### Reset All Data
+
+```bash
+# Stop all services (Ctrl+C in terminal)
+
+# Remove MongoDB container
+docker stop medpay-mongodb
+docker rm medpay-mongodb
+
+# Start fresh MongoDB
+docker run -d -p 27018:27017 --name medpay-mongodb mongo:7.0
+
+# Re-seed databases
+cd login-service && node seed.js && cd ..
+cd pharmacy-service && node seed.js && cd ..
+
+# Start services
+npm run dev-all
+```
+
+---
+
+## 📊 Available NPM Scripts
+
+```bash
+# Installation
+npm run install-all        # Install all dependencies
+
+# Development
+npm run dev-all           # Start ALL services + web
+npm run dev               # Start backend services only
+npm run login             # Start login service only
+npm run billing           # Start billing service only
+npm run pharmacy          # Start pharmacy service only
+npm run web               # Start web client only
+
+# Docker (Alternative)
+npm run docker-up         # Start with Docker
+npm run docker-down       # Stop Docker containers
+```
+
+---
+
+## 🎯 Next Steps
+
+After getting the system running:
+
+1. ✅ **Explore the Dashboard** - Familiarize yourself with the UI
+2. ✅ **Create Test Data** - Add medicines, create bills, make prescriptions
+3. ✅ **Test HIS Integration** - Try creating visits with unpaid bills
+4. ✅ **Read API Docs** - Check [API-DOCUMENTATION.md](./API-DOCUMENTATION.md)
+5. ✅ **Review Examples** - See `/examples` folder for GraphQL queries
+
+---
+
+## 📚 Additional Documentation
+
+- **[README.md](./README.md)** - System overview and architecture
+- **[API-DOCUMENTATION.md](./API-DOCUMENTATION.md)** - Complete API reference
+- **[INTEGRATION-TEST-GUIDE.md](../INTEGRATION-TEST-GUIDE.md)** - Full integration testing guide
+
+---
+
+## 💡 Tips & Best Practices
+
+### For Development
+
+- 🔍 Keep browser console open (F12) to catch errors
+- 📝 Use GraphQL Playground to test API calls
+- 🔄 Refresh page if data doesn't load immediately
+- 💾 Remember to save tokens after login
+
+### For Testing
+
+- 👤 Use different user roles to test permissions
+- 📊 Check dashboard statistics after creating data
+- 🔗 Test HIS integration with payment validation
+- 🧪 Use example GraphQL queries from `/examples` folder
+
+### For Production
+
+- 🔒 Change default passwords
+- 🔑 Use strong JWT_SECRET
+- 🌐 Configure proper CORS origins
+- 📦 Use environment variables for sensitive data
+
+---
+
+**✨ You're all set! Happy coding!** 🚀
+
+For help, check [INTEGRATION-TEST-GUIDE.md](../INTEGRATION-TEST-GUIDE.md) or the troubleshooting section above.

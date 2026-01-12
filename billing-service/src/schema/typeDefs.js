@@ -34,9 +34,18 @@ const typeDefs = `
     paymentStatus: String
   }
 
+  type PaymentStatus {
+    status: String!
+    message: String
+    totalUnpaid: Float
+  }
+
   type Query {
     # Query utama untuk integrasi dengan HIS
     getBillByVisit(visitId: ID!): Bill
+    
+    # Query untuk validasi pembayaran dari HIS
+    checkPayment(nim: String!): PaymentStatus!
     
     # Query tambahan
     getBill(id: ID!): Bill

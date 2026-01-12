@@ -3,6 +3,7 @@ const BILLING_API = 'http://localhost:4001/graphql';
 const PHARMACY_API = 'http://localhost:4002/graphql';
 const PRESCRIPTION_API = 'http://localhost:4004/graphql';
 const LOGIN_API = 'http://localhost:4003/graphql';
+const HIS_GATEWAY_API = 'http://localhost:4000/graphql';
 
 // Authentication Check
 function checkAuth() {
@@ -122,10 +123,10 @@ function showNotification(message, type = 'success') {
 // Dashboard Functions
 async function loadDashboard() {
     try {
-        // Load bills stats
-        const billsQuery = `query { getAllBills { id paymentStatus } }`;
+        // Load bills stats with full data
+        const billsQuery = `query { getAllBills { id visitId patientId totalCost paymentStatus createdAt } }`;
         const billsData = await graphqlQuery(BILLING_API, billsQuery);
-        const bills = billsData.getAllBills;
+        let bills = billsData.getAllBills;
         
         document.getElementById('stat-bills').textContent = bills.length;
         document.getElementById('stat-pending').textContent = 
@@ -141,8 +142,36 @@ async function loadDashboard() {
         const prescriptionsData = await graphqlQuery(PRESCRIPTION_API, prescriptionsQuery);
         document.getElementById('stat-prescriptions').textContent = prescriptionsData.getAllPrescriptions.length;
         
+        // Enrich recent bills with patient and visit info
+        const recentBills = bills.slice(0, 5);
+        const enrichedRecentBills = await Promise.all(recentBills.map(async (bill) => {
+            try {
+                // Fetch patient details
+                const patientQuery = `query { pasiens { id nama nik } }`;
+                const patientData = await graphqlQuery(HIS_GATEWAY_API, patientQuery);
+                const patient = patientData.pasiens.find(p => p.id === bill.patientId);
+                
+                // Fetch visit details
+                const visitQuery = `query { visitById(id: "${bill.visitId}") { id keluhan } }`;
+                const visitData = await graphqlQuery(HIS_GATEWAY_API, visitQuery);
+                const visit = visitData.visitById;
+                
+                return {
+                    ...bill,
+                    patientName: patient?.nama || 'Unknown',
+                    visitPurpose: visit?.keluhan || 'Unknown'
+                };
+            } catch (error) {
+                return {
+                    ...bill,
+                    patientName: 'Error loading',
+                    visitPurpose: 'Error loading'
+                };
+            }
+        }));
+        
         // Load recent bills
-        loadRecentBills(bills.slice(0, 5));
+        loadRecentBills(enrichedRecentBills);
         
         // Load recent prescriptions
         loadRecentPrescriptions(prescriptionsData.getAllPrescriptions.slice(0, 5));
@@ -163,8 +192,8 @@ function loadRecentBills(bills) {
     container.innerHTML = bills.map(bill => `
         <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
             <div>
-                <p class="font-semibold text-gray-800">Kunjungan: ${bill.visitId || bill.id.slice(-8)}</p>
-                <p class="text-sm text-gray-500">Pasien: ${bill.patientId || 'N/A'}</p>
+                <p class="font-semibold text-gray-800">Keluhan: ${bill.visitPurpose || 'N/A'}</p>
+                <p class="text-sm text-gray-500">Pasien: ${bill.patientName || 'Unknown'}</p>
             </div>
             <span class="px-3 py-1 rounded-full text-sm ${
                 bill.paymentStatus === 'PAID' ? 'bg-green-100 text-green-800' : 
@@ -228,7 +257,41 @@ async function loadAllBills() {
     
     try {
         const data = await graphqlQuery(BILLING_API, query);
-        currentBills = data.getAllBills;
+        let bills = data.getAllBills;
+        
+        // Fetch patient and visit details from HIS for each bill
+        const enrichedBills = await Promise.all(bills.map(async (bill) => {
+            try {
+                // Fetch patient details
+                const patientQuery = `query { pasiens { id nama nik } }`;
+                const patientData = await graphqlQuery(HIS_GATEWAY_API, patientQuery);
+                const patient = patientData.pasiens.find(p => p.id === bill.patientId);
+                
+                // Fetch visit details
+                const visitQuery = `query { visitById(id: "${bill.visitId}") { id keluhan statusBayar createdAt } }`;
+                const visitData = await graphqlQuery(HIS_GATEWAY_API, visitQuery);
+                const visit = visitData.visitById;
+                
+                return {
+                    ...bill,
+                    patientName: patient?.nama || 'Unknown',
+                    patientNik: patient?.nik || '-',
+                    visitPurpose: visit?.keluhan || 'Unknown',
+                    visitDate: visit?.createdAt || bill.createdAt
+                };
+            } catch (error) {
+                console.error('Error fetching details for bill:', bill.id, error);
+                return {
+                    ...bill,
+                    patientName: 'Error loading',
+                    patientNik: '-',
+                    visitPurpose: 'Error loading',
+                    visitDate: bill.createdAt
+                };
+            }
+        }));
+        
+        currentBills = enrichedBills;
         displayBills(currentBills);
     } catch (error) {
         document.getElementById('bills-list').innerHTML = 
@@ -287,11 +350,11 @@ function displayBills(bills) {
         <table class="w-full">
             <thead class="bg-gray-50">
                 <tr>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase cursor-pointer hover:bg-gray-100" onclick="sortBills('visitId')">
-                        ID Kunjungan ${getSortIcon('visitId')}
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase cursor-pointer hover:bg-gray-100" onclick="sortBills('patientName')">
+                        Nama Pasien ${getSortIcon('patientName')}
                     </th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase cursor-pointer hover:bg-gray-100" onclick="sortBills('patientId')">
-                        ID Pasien ${getSortIcon('patientId')}
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase cursor-pointer hover:bg-gray-100" onclick="sortBills('visitPurpose')">
+                        Keluhan ${getSortIcon('visitPurpose')}
                     </th>
                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase cursor-pointer hover:bg-gray-100" onclick="sortBills('totalCost')">
                         Total Biaya ${getSortIcon('totalCost')}
@@ -305,8 +368,14 @@ function displayBills(bills) {
             <tbody class="bg-white divide-y divide-gray-200">
                 ${bills.map(bill => `
                     <tr class="hover:bg-gray-50">
-                        <td class="px-6 py-4 whitespace-nowrap font-medium">${bill.visitId}</td>
-                        <td class="px-6 py-4 whitespace-nowrap">${bill.patientId}</td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="font-medium">${bill.patientName || bill.patientId}</div>
+                            <div class="text-xs text-gray-500">NIK: ${bill.patientNik || '-'}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div>${bill.visitPurpose || bill.visitId}</div>
+                            <div class="text-xs text-gray-500">${new Date(bill.visitDate).toLocaleDateString('id-ID')}</div>
+                        </td>
                         <td class="px-6 py-4 whitespace-nowrap">Rp ${bill.totalCost.toLocaleString('id-ID')}</td>
                         <td class="px-6 py-4 whitespace-nowrap">
                             <span class="px-3 py-1 rounded-full text-sm ${
@@ -350,6 +419,7 @@ async function searchBill() {
                 patientId
                 totalCost
                 paymentStatus
+                createdAt
                 items {
                     description
                     cost
@@ -361,7 +431,39 @@ async function searchBill() {
     
     try {
         const data = await graphqlQuery(BILLING_API, query);
-        displayBills([data.getBillByVisit]);
+        const bill = data.getBillByVisit;
+        
+        // Enrich with patient and visit details
+        try {
+            // Fetch patient details
+            const patientQuery = `query { pasiens { id nama nik } }`;
+            const patientData = await graphqlQuery(HIS_GATEWAY_API, patientQuery);
+            const patient = patientData.pasiens.find(p => p.id === bill.patientId);
+            
+            // Fetch visit details
+            const visitQuery = `query { visitById(id: "${bill.visitId}") { id keluhan statusBayar createdAt } }`;
+            const visitData = await graphqlQuery(HIS_GATEWAY_API, visitQuery);
+            const visit = visitData.visitById;
+            
+            const enrichedBill = {
+                ...bill,
+                patientName: patient?.nama || 'Unknown',
+                patientNik: patient?.nik || '-',
+                visitPurpose: visit?.keluhan || 'Unknown',
+                visitDate: visit?.createdAt || bill.createdAt
+            };
+            
+            displayBills([enrichedBill]);
+        } catch (error) {
+            console.error('Error enriching bill data:', error);
+            displayBills([{
+                ...bill,
+                patientName: 'Error loading',
+                patientNik: '-',
+                visitPurpose: 'Error loading',
+                visitDate: bill.createdAt
+            }]);
+        }
     } catch (error) {
         showNotification('Tagihan tidak ditemukan', 'error');
     }
@@ -388,6 +490,31 @@ function getNextId(currentIds, prefix) {
     return `${prefix}${String(nextNumber).padStart(3, '0')}`;
 }
 
+async function fetchPatientsAndNextVisitId() {
+    try {
+        // Fetch patients from HIS Gateway
+        const patientsQuery = `query { pasiens { id nik nama } }`;
+        const patientsData = await graphqlQuery(HIS_GATEWAY_API, patientsQuery);
+        
+        // Fetch existing bills to generate next visit ID
+        const billsQuery = `query { getAllBills { visitId } }`;
+        const billsData = await graphqlQuery(BILLING_API, billsQuery);
+        
+        const visitIds = billsData.getAllBills.map(b => b.visitId);
+        const nextVisitId = getNextId(visitIds, 'V');
+        
+        return { 
+            nextVisitId, 
+            patients: patientsData.pasiens || []
+        };
+    } catch (error) {
+        console.error('Error fetching patients:', error);
+        showNotification('Error mengambil data pasien dari HIS. Pastikan HIS Gateway berjalan.', 'error');
+        return { nextVisitId: 'V001', patients: [] };
+    }
+}
+
+// Keep the old function for backward compatibility if needed elsewhere
 async function generateNextVisitAndPatientId() {
     try {
         const query = `query { getAllBills { visitId patientId } }`;
@@ -407,10 +534,65 @@ async function generateNextVisitAndPatientId() {
     }
 }
 
-async function showCreateBillModal() {
-    // Generate next IDs
+// Load visits for selected patient
+async function loadPatientVisits(patientId) {
+    const visitDropdown = document.getElementById('bill-visit-id');
+    
+    if (!patientId) {
+        visitDropdown.innerHTML = '<option value="">-- Pilih pasien dahulu --</option>';
+        visitDropdown.disabled = true;
+        visitDropdown.classList.add('bg-gray-100');
+        visitDropdown.classList.remove('bg-white');
+        return;
+    }
+    
     try {
-        const { nextVisitId, nextPatientId } = await generateNextVisitAndPatientId();
+        // Show loading state
+        visitDropdown.innerHTML = '<option value="">Loading...</option>';
+        visitDropdown.disabled = true;
+        
+        // Fetch visits from HIS Gateway
+        const query = `query { visitByPatientId(pasienId: "${patientId}") { id keluhan statusBayar createdAt } }`;
+        const data = await graphqlQuery(HIS_GATEWAY_API, query);
+        const visits = data.visitByPatientId || [];
+        
+        if (visits.length === 0) {
+            visitDropdown.innerHTML = '<option value="">Tidak ada kunjungan</option>';
+            visitDropdown.disabled = true;
+            visitDropdown.classList.add('bg-gray-100');
+            visitDropdown.classList.remove('bg-white');
+            showNotification('Pasien ini belum memiliki riwayat kunjungan', 'info');
+            return;
+        }
+        
+        // Populate dropdown with visits
+        const visitOptions = visits.map(v => {
+            const date = new Date(v.createdAt).toLocaleDateString('id-ID');
+            const status = v.statusBayar || 'PENDING';
+            return `<option value="${v.id}">${v.keluhan} - ${date} [${status}]</option>`;
+        }).join('');
+        
+        visitDropdown.innerHTML = `<option value="">-- Pilih Kunjungan --</option>${visitOptions}`;
+        visitDropdown.disabled = false;
+        visitDropdown.classList.remove('bg-gray-100');
+        visitDropdown.classList.add('bg-white');
+        
+    } catch (error) {
+        console.error('Error loading visits:', error);
+        visitDropdown.innerHTML = '<option value="">Error loading visits</option>';
+        visitDropdown.disabled = true;
+        showNotification('Error mengambil data kunjungan dari HIS', 'error');
+    }
+}
+
+async function showCreateBillModal() {
+    // Fetch patients from HIS
+    try {
+        const { patients } = await fetchPatientsAndNextVisitId();
+        
+        const patientOptions = patients.map(p => 
+            `<option value="${p.id}">${p.nama} (NIK: ${p.nik})</option>`
+        ).join('');
         
         const modal = `
             <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" onclick="closeModal(event)">
@@ -420,14 +602,19 @@ async function showCreateBillModal() {
                         <div class="space-y-4">
                             <div class="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label class="block text-sm font-semibold mb-2">ID Kunjungan</label>
-                                    <input type="text" id="bill-visit-id" value="${nextVisitId}" required class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50">
-                                    <p class="text-xs text-gray-500 mt-1">ID otomatis terisi (dapat diubah)</p>
+                                    <label class="block text-sm font-semibold mb-2">Pilih Pasien dari HIS *</label>
+                                    <select id="bill-patient-id" onchange="loadPatientVisits(this.value)" required class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                                        <option value="">-- Pilih Pasien --</option>
+                                        ${patientOptions}
+                                    </select>
+                                    <p class="text-xs text-gray-500 mt-1">Pilih pasien terlebih dahulu</p>
                                 </div>
                                 <div>
-                                    <label class="block text-sm font-semibold mb-2">ID Pasien</label>
-                                    <input type="text" id="bill-patient-id" value="${nextPatientId}" required class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50">
-                                    <p class="text-xs text-gray-500 mt-1">ID otomatis terisi (dapat diubah)</p>
+                                    <label class="block text-sm font-semibold mb-2">Pilih Kunjungan Pasien *</label>
+                                    <select id="bill-visit-id" required disabled class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-100">
+                                        <option value="">-- Pilih pasien dahulu --</option>
+                                    </select>
+                                    <p class="text-xs text-gray-500 mt-1">Kunjungan dari pasien terpilih</p>
                                 </div>
                             </div>
                             
@@ -542,21 +729,49 @@ async function markBillAsPaid(billId) {
 function viewBillDetails(bill) {
     const modal = `
         <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" onclick="closeModal(event)">
-            <div class="bg-white rounded-lg p-8 max-w-2xl w-full mx-4" onclick="event.stopPropagation()">
+            <div class="bg-white rounded-lg p-8 max-w-3xl w-full mx-4 max-h-screen overflow-y-auto" onclick="event.stopPropagation()">
                 <h3 class="text-2xl font-bold mb-6">Detail Tagihan</h3>
                 <div class="space-y-4">
-                    <div class="grid grid-cols-2 gap-4">
-                        <div>
-                            <p class="text-sm text-gray-500">ID Kunjungan</p>
-                            <p class="font-semibold">${bill.visitId}</p>
+                    <div class="border-b pb-4">
+                        <h4 class="font-semibold mb-3 text-gray-700">Informasi Pasien</h4>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <p class="text-sm text-gray-500">Nama Pasien</p>
+                                <p class="font-semibold">${bill.patientName || 'N/A'}</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">NIK</p>
+                                <p class="font-semibold">${bill.patientNik || '-'}</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">ID Pasien</p>
+                                <p class="font-mono text-sm">${bill.patientId}</p>
+                            </div>
                         </div>
-                        <div>
-                            <p class="text-sm text-gray-500">ID Pasien</p>
-                            <p class="font-semibold">${bill.patientId}</p>
+                    </div>
+                    
+                    <div class="border-b pb-4">
+                        <h4 class="font-semibold mb-3 text-gray-700">Informasi Kunjungan</h4>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <p class="text-sm text-gray-500">Keluhan</p>
+                                <p class="font-semibold">${bill.visitPurpose || 'N/A'}</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Tanggal Kunjungan</p>
+                                <p class="font-semibold">${new Date(bill.visitDate || bill.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">ID Kunjungan</p>
+                                <p class="font-mono text-sm">${bill.visitId}</p>
+                            </div>
                         </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4 border-b pb-4">
                         <div>
-                            <p class="text-sm text-gray-500">Status</p>
-                            <span class="px-3 py-1 rounded-full text-sm ${
+                            <p class="text-sm text-gray-500">Status Pembayaran</p>
+                            <span class="inline-block px-3 py-1 rounded-full text-sm ${
                                 bill.paymentStatus === 'PAID' ? 'bg-green-100 text-green-800' : 'bg-orange-100 text-orange-800'
                             }">
                                 ${bill.paymentStatus}
@@ -564,7 +779,7 @@ function viewBillDetails(bill) {
                         </div>
                         <div>
                             <p class="text-sm text-gray-500">Total Biaya</p>
-                            <p class="font-semibold text-xl">Rp ${bill.totalCost.toLocaleString('id-ID')}</p>
+                            <p class="font-semibold text-2xl text-blue-600">Rp ${bill.totalCost.toLocaleString('id-ID')}</p>
                         </div>
                     </div>
                     

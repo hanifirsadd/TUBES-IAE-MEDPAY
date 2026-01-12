@@ -4,7 +4,7 @@ require('dotenv').config();
 // Connect to MongoDB
 const connectDB = async () => {
     try {
-        await mongoose.connect(process.env.DATABASE_URL || 'mongodb://localhost:27017/billing_db');
+        await mongoose.connect(process.env.DATABASE_URL || 'mongodb://admin:admin123@localhost:27018/billing_db?authSource=admin');
         console.log('✅ Connected to Billing Database');
     } catch (error) {
         console.error('❌ Connection Error:', error.message);
@@ -137,7 +137,12 @@ async function seedBillingDB() {
         await connectDB();
         
         console.log('🗑️  Menghapus tagihan yang ada...');
-        await Bill.deleteMany({});
+        try {
+            await Bill.deleteMany({});
+            console.log('✅ Tagihan lama berhasil dihapus');
+        } catch (deleteError) {
+            console.log('⚠️  Tidak dapat menghapus data lama (mungkin collection belum ada), melanjutkan...');
+        }
         
         console.log('📝 Membuat data tagihan contoh...');
         const createdBills = await Bill.insertMany(sampleBills);

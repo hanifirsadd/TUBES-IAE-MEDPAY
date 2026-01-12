@@ -16,6 +16,50 @@ const resolvers = {
       }
     },
 
+    // Query untuk validasi pembayaran dari HIS
+    checkPayment: async (_, { nim }) => {
+      try {
+        // nim adalah patientId dari HIS
+        const bills = await Bill.find({ patientId: nim });
+        
+        if (!bills || bills.length === 0) {
+          return {
+            status: 'PAID',
+            message: 'No bills found for this patient',
+            totalUnpaid: 0
+          };
+        }
+
+        // Cek apakah ada tagihan yang belum dibayar
+        const unpaidBills = bills.filter(bill => 
+          bill.paymentStatus === 'PENDING' || bill.paymentStatus === 'UNPAID'
+        );
+
+        if (unpaidBills.length > 0) {
+          const totalUnpaid = unpaidBills.reduce((sum, bill) => sum + bill.totalCost, 0);
+          return {
+            status: 'UNPAID',
+            message: `Patient has ${unpaidBills.length} unpaid bill(s)`,
+            totalUnpaid
+          };
+        }
+
+        return {
+          status: 'PAID',
+          message: 'All bills are paid',
+          totalUnpaid: 0
+        };
+      } catch (error) {
+        console.error('Error checking payment status:', error);
+        // Fail open - return PAID jika ada error agar tidak memblokir visit
+        return {
+          status: 'PAID',
+          message: 'Payment check unavailable',
+          totalUnpaid: 0
+        };
+      }
+    },
+
     getBill: async (_, { id }) => {
       try {
         const bill = await Bill.findById(id);

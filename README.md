@@ -1,273 +1,99 @@
-# 🏥 System B: Hospital Billing & Pharmacy System
+# 🏥 MedPay - Hospital Billing & Pharmacy System
 
-## (Sistem Tagihan & Obat Rumah Sakit)
+> Sistem microservices untuk mengelola tagihan rumah sakit dan manajemen obat dengan integrasi ke Hospital Information System (HIS)
 
-Sistema microservices untuk mengelola tagihan rumah sakit dan manajemen obat dengan integrasi ke Hospital Information System (HIS).
+## 📚 Documentation
 
-📖 **[→ Quick Start Guide](./QUICK-START.md)** | **[→ Login Guide](./LOGIN-GUIDE.md)**
+- **[Quick Start Guide](./QUICKSTART.md)** - Get started in 5 minutes
+- **[API Documentation](./API-DOCUMENTATION.md)** - Complete GraphQL API reference
 
 ---
 
-## 🎯 Fungsi Utama
+## 🎯 Overview
 
-- ✅ **Login & Authentication System dengan JWT**
-- ✅ Menghitung biaya layanan pasien
-- ✅ Mengelola resep & obat
-- ✅ Mengambil data kunjungan dari HIS
-- ✅ **Web Interface dengan Role-Based Access**
+MedPay adalah sistem billing dan farmasi rumah sakit yang terintegrasi dengan HIS, menyediakan:
 
-## 🔧 Layanan (Microservices)
+- ✅ **Authentication & Authorization** - JWT-based dengan role management
+- ✅ **Billing Management** - Kalkulasi biaya layanan dan pembayaran
+- ✅ **Pharmacy Inventory** - Manajemen obat dan stok
+- ✅ **Prescription System** - Resep digital dengan validasi stok
+- ✅ **Web Interface** - Dashboard interaktif dengan real-time data
+- ✅ **HIS Integration** - Validasi pembayaran untuk kunjungan pasien
 
-### 1. Login Service (Port 4003) 🔐 NEW!
+## 🏗️ Architecture
 
-- Authentication dengan JWT token
-- Role-based access control
-- Manage admin accounts
-- Session management
-
-### 2. Billing Service (Port 4001)
-
-- Tagihan berdasarkan kunjungan pasien
-- Kalkulasi biaya layanan & obat
-- Status pembayaran
-
-### 3. Pharmacy Service (Port 4002)
-
-- Data obat dan stok
-- Resep dari dokter
-- Manajemen obat pasien
-
-### 4. Web Client (Port 3000) ✨
-
-- **Login page dengan authentication**
-- Dashboard overview sistem
-- Interface untuk billing management
-- Interface untuk pharmacy inventory
-- Interface untuk prescriptions
-- Real-time integration dengan services
-
-## 🗄️ Database
-
-**MongoDB**
-
-Databases:
-
-- `auth_db` - Data admin & authentication 🔐 NEW!
-- `billing_db` - Data tagihan pasien
-- `pharmacy_db` - Katalog obat & resep
-
-## 📡 GraphQL API
-
-### Bill Type
-
-```graphql
-type Bill {
-  id: ID!
-  visitId: ID!
-  totalCost: Float
-  paymentStatus: String
-}
-
-type Query {
-  getBillByVisit(visitId: ID!): Bill
-}
+```
+┌─────────────────┐
+│   Web Client    │  ← Frontend (Port 3000)
+│  (Dashboard UI) │
+└────────┬────────┘
+         │
+    ┌────┴─────────────┬──────────────┐
+    ↓                  ↓              ↓
+┌──────────┐    ┌──────────┐   ┌──────────┐
+│  Login   │    │ Billing  │   │ Pharmacy │  ← Backend Services
+│  :4003   │    │  :4001   │   │  :4002   │     (GraphQL APIs)
+└────┬─────┘    └────┬─────┘   └────┬─────┘
+     │               │              │
+     └───────────────┴──────────────┘
+                     │
+                ┌────▼────┐
+                │ MongoDB │  ← Database (Port 27018)
+                │ 3 DBs   │
+                └─────────┘
 ```
 
-## 🔗 Integrasi Antar Sistem
+### Services
 
-### Billing System → HIS
-
-```graphql
-query {
-  getVisitsByPatient(patientId: "P001") {
-    id
-    visitDate
-  }
-}
-```
-
-### HIS → Billing System
-
-```graphql
-query {
-  getBillByVisit(visitId: "V001") {
-    totalCost
-    paymentStatus
-  }
-}
-```
+| Service        | Port | Database      | Description                           |
+| -------------- | ---- | ------------- | ------------------------------------- |
+| **Login**      | 4003 | `auth_db`     | JWT authentication & admin management |
+| **Billing**    | 4001 | `billing_db`  | Tagihan pasien & status pembayaran    |
+| **Pharmacy**   | 4002 | `pharmacy_db` | Obat, stok, dan resep                 |
+| **Web Client** | 3000 | -             | Dashboard & UI untuk semua services   |
 
 ## 🚀 Quick Start
 
-### 1. Install Dependencies
-
 ```bash
+# 1. Install dependencies
 npm run install-all
-```
 
-### 2. Seed All Databases
-
-```bash
-npm run seed
-```
-
-Ini akan membuat:
-
-- **4 akun admin** (superadmin, admin, billing, pharmacy)
-- **8 tagihan** sample
-- **15 obat** & **6 resep**
-
-### 3. Start All Services
-
-```bash
-npm run dev-all
-```
-
-### 4. **Login ke System** 🔐
-
-Buka: http://localhost:3000/login.html
-
-Gunakan salah satu akun:
-
-- Username: `admin` | Password: `admin123`
-- Username: `billing` | Password: `billing123`
-- Username: `pharmacy` | Password: `pharmacy123`
-
-### 5. Akses Services
-
-- 🔐 **Login**: http://localhost:3000/login.html
-- 🌐 **Dashboard**: http://localhost:3000
-- 🔑 **Auth API**: http://localhost:4003/graphql
-- 💰 **Billing API**: http://localhost:4001/graphql
-- 💊 **Pharmacy API**: http://localhost:4002/graphql
-
----
-
-📖 **Panduan Lengkap Login**: Lihat [LOGIN-GUIDE.md](./LOGIN-GUIDE.md)
-
-## 🚀 Installation & Setup
-
-### Prerequisites
-
-- Node.js 18+
-- MongoDB or PostgreSQL
-- Docker (optional)
-
-### Install Dependencies
-
-```bash
-npm run install-all
-```
-
-### Environment Variables
-
-**Billing Service** (`.env`)
-
-```env
-PORT=4001
-DATABASE_URL=mongodb://localhost:27017/billing_db
-HIS_GRAPHQL_URL=http://localhost:4000/graphql
-```
-
-**Pharmacy Service** (`.env`)
-
-```env
-PORT=4002
-DATABASE_URL=mongodb://localhost:27017/pharmacy_db
-```
-
-### Run Services
-
-#### Development Mode (Recommended)
-
-```bash
-# Run backend services only
-npm run dev
-
-# Run ALL services including web client
+# 2. Start all services
 npm run dev-all
 
-# Run individual services
-npm run billing   # Port 4001
-npm run pharmacy  # Port 4002
-npm run web       # Port 3000
+# 3. Open browser
+# → http://localhost:3000/login.html
+# Login: admin / admin123
 ```
 
-#### Docker
+**📖 Detailed instructions**: See [QUICKSTART.md](./QUICKSTART.md)
 
-```bash
-# Start all services
-npm run docker-up
+## 🔗 HIS Integration
 
-# Stop all services
-npm run docker-down
-```
+MedPay terintegrasi dengan HIS melalui 2 cara:
 
-## 📊 Access Points
+### 1. Payment Validation
 
-### Web Interface (Recommended)
-
-**🌐 Main Application**: http://localhost:3000
-
-Features:
-
-- Dashboard with statistics
-- Create & manage bills
-- Manage medicine inventory
-- Create & dispense prescriptions
-
-### API Endpoints
-
-### Billing Service
-
-- **GraphQL**: `http://localhost:4001/graphql`
-- **GraphQL Playground**: `http://localhost:4001/graphql`
-
-### Pharmacy Service
-
-- **GraphQL**: `http://localhost:4002/graphql`
-- **GraphQL Playground**: `http://localhost:4002/graphql`
-
-## 🔄 Alur Integrasi Nyata
-
-1. **Pasien mendaftar di HIS**
-2. **Dokter membuat kunjungan pasien**
-3. **Billing System**:
-   - Mengambil data kunjungan dari HIS
-   - Menghitung biaya layanan & obat
-4. **HIS menampilkan**:
-   - Status tagihan
-   - Riwayat pembayaran pasien
-
-## 📝 Example Usage
-
-### Create Bill
+HIS memvalidasi pembayaran sebelum membuat kunjungan:
 
 ```graphql
-mutation {
-  createBill(
-    input: {
-      visitId: "V001"
-      patientId: "P001"
-      items: [
-        { description: "Konsultasi Dokter", cost: 150000 }
-        { description: "Obat", cost: 50000 }
-      ]
-    }
-  ) {
-    id
-    totalCost
-    paymentStatus
+# HIS queries MedPay
+query {
+  checkPayment(patientId: "P001") {
+    status # "CLEAR" atau "UNPAID"
+    message
+    totalUnpaid
   }
 }
 ```
 
-### Get Bill by Visit
+### 2. Bill Retrieval
+
+HIS mengambil informasi tagihan:
 
 ```graphql
 query {
   getBillByVisit(visitId: "V001") {
-    id
     totalCost
     paymentStatus
     items {
@@ -278,80 +104,99 @@ query {
 }
 ```
 
-### Add Medicine
+### 3. Web Client Integration
 
-```graphql
-mutation {
-  addMedicine(
-    input: { name: "Paracetamol", price: 5000, stock: 100, unit: "tablet" }
-  ) {
-    id
-    name
-    price
-  }
-}
+MedPay web client fetches patient/visit data from HIS:
+
+```javascript
+// MedPay queries HIS for patient list
+fetch("http://localhost:4000/graphql", {
+  body: JSON.stringify({ query: "{ pasiens { id nik nama } }" }),
+});
 ```
 
-### Create Prescription
+## 📦 Tech Stack
 
-```graphql
-mutation {
-  createPrescription(
-    input: {
-      visitId: "V001"
-      patientId: "P001"
-      doctorId: "D001"
-      medicines: [{ medicineId: "M001", quantity: 10, dosage: "3x sehari" }]
-    }
-  ) {
-    id
-    totalCost
-  }
-}
+- **Backend**: Node.js, Express, Apollo Server (GraphQL)
+- **Database**: MongoDB dengan Mongoose
+- **Frontend**: HTML, JavaScript (Vanilla), TailwindCSS
+- **Authentication**: JWT (jsonwebtoken, bcrypt)
+- **Deployment**: Local mode + Docker support
+
+## 🌐 Access URLs
+
+| Service             | URL                              | Description      |
+| ------------------- | -------------------------------- | ---------------- |
+| 🔐 **Web Login**    | http://localhost:3000/login.html | Login page       |
+| 🌐 **Dashboard**    | http://localhost:3000            | Main application |
+| 🔑 **Auth API**     | http://localhost:4003/graphql    | Login service    |
+| 💰 **Billing API**  | http://localhost:4001/graphql    | Billing service  |
+| 💊 **Pharmacy API** | http://localhost:4002/graphql    | Pharmacy service |
+
+### Default Credentials
+
+| Username   | Password      | Role           |
+| ---------- | ------------- | -------------- |
+| `admin`    | `admin123`    | Full access    |
+| `billing`  | `billing123`  | Billing focus  |
+| `pharmacy` | `pharmacy123` | Pharmacy focus |
+
+## 📂 Project Structure
+
 ```
-
-## 🏗️ Architecture
-
-```
-system-b-billing-pharmacy/
-├── billing-service/         # Microservice untuk tagihan
+billing-pharmacy/
+├── billing-service/        # Port 4001
 │   ├── src/
-│   │   ├── models/         # Database models
-│   │   ├── resolvers/      # GraphQL resolvers
-│   │   ├── schema/         # GraphQL schema
-│   │   └── index.js        # Entry point
-│   └── package.json
-├── pharmacy-service/        # Microservice untuk farmasi
+│   │   ├── models/        # Bill.js
+│   │   ├── resolvers/     # billResolvers.js
+│   │   ├── schema/        # typeDefs.js
+│   │   └── index.js
+│   └── seed.js
+├── pharmacy-service/       # Port 4002
 │   ├── src/
-│   │   ├── models/         # Database models
-│   │   ├── resolvers/      # GraphQL resolvers
-│   │   ├── schema/         # GraphQL schema
-│   │   └── index.js        # Entry point
-│   └── package.json
-└── docker-compose.yml       # Docker orchestration
+│   │   ├── models/        # Medicine.js, Prescription.js
+│   │   ├── resolvers/     # pharmacyResolvers.js
+│   │   └── schema/        # typeDefs.js
+│   └── seed.js
+├── login-service/          # Port 4003
+│   ├── src/
+│   │   ├── models/        # Admin.js
+│   │   ├── resolvers/     # authResolvers.js
+│   │   └── utils/         # auth.js
+│   └── seed.js
+├── web-client/             # Port 3000
+│   ├── index.html         # Dashboard
+│   ├── login.html         # Login page
+│   ├── app.js             # Main logic (HIS integration)
+│   └── server.js          # Express server
+└── examples/               # GraphQL query samples
 ```
 
 ## 🧪 Testing
 
+### Via Web Interface (Recommended)
+
+1. Login at http://localhost:3000/login.html
+2. Use dashboard to create bills, manage inventory
+3. Check integration with HIS
+
+### Via GraphQL Playground
+
+- Billing: http://localhost:4001/graphql
+- Pharmacy: http://localhost:4002/graphql
+- Login: http://localhost:4003/graphql
+
+### Via Example Scripts
+
 ```bash
-# Test Billing Service
-curl -X POST http://localhost:4001/graphql \
-  -H "Content-Type: application/json" \
-  -d '{"query": "{ getBillByVisit(visitId: \"V001\") { id totalCost } }"}'
+# PowerShell
+.\scripts\test-billing.ps1
+.\scripts\test-pharmacy.ps1
 
-# Test Pharmacy Service
-curl -X POST http://localhost:4002/graphql \
-  -H "Content-Type: application/json" \
-  -d '{"query": "{ getMedicines { id name price } }"}'
+# Bash
+./scripts/test-billing.sh
+./scripts/test-pharmacy.sh
 ```
-
-## 📦 Technologies
-
-- **Backend**: Node.js, Express
-- **GraphQL**: Apollo Server
-- **Database**: MongoDB (Mongoose) / PostgreSQL (Prisma)
-- **Containerization**: Docker
-- **Integration**: GraphQL Federation
 
 ## 👥 Team
 
